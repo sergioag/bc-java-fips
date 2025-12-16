@@ -2,7 +2,6 @@ package org.bouncycastle.asn1.eac;
 
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.Hashtable;
 import java.util.Map;
 
 import org.bouncycastle.asn1.ASN1ApplicationSpecific;
@@ -10,13 +9,8 @@ import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
-import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
-import org.bouncycastle.asn1.ASN1Sequence;
-import org.bouncycastle.asn1.ASN1TaggedObject;
-import org.bouncycastle.asn1.BERTags;
 import org.bouncycastle.asn1.DERApplicationSpecific;
-import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.util.Integers;
 
 /**
@@ -27,16 +21,15 @@ import org.bouncycastle.util.Integers;
  *      // level
  *      ASN1ObjectIdentifier        oid,
  *      // access rights
- *      ASN1TaggedObject            accessRights,
+ *      DERApplicationSpecific    accessRights,
  *  }
  * </pre>
  */
 public class CertificateHolderAuthorization
     extends ASN1Object
 {
-    ASN1ObjectIdentifier oid;
-    ASN1ApplicationSpecific accessRights;
     public static final ASN1ObjectIdentifier id_role_EAC = EACObjectIdentifiers.bsi_de.branch("3.1.2.1");
+
     public static final int CVCA = 0xC0;
     public static final int DV_DOMESTIC = 0x80;
     public static final int DV_FOREIGN = 0x40;
@@ -44,7 +37,7 @@ public class CertificateHolderAuthorization
     public static final int RADG4 = 0x02;//Read Access to DG4 (Iris)
     public static final int RADG3 = 0x01;//Read Access to DG3 (fingerprint)
 
-    static Hashtable RightsDecodeMap = new Hashtable();
+    static Map RightsDecodeMap = new HashMap();
     static BidirectionalMap AuthorizationRole = new BidirectionalMap();
 
     static
@@ -56,15 +49,10 @@ public class CertificateHolderAuthorization
         AuthorizationRole.put(Integers.valueOf(DV_DOMESTIC), "DV_DOMESTIC");
         AuthorizationRole.put(Integers.valueOf(DV_FOREIGN), "DV_FOREIGN");
         AuthorizationRole.put(Integers.valueOf(IS), "IS");
-
-        /*
-          for (int i : RightsDecodeMap.keySet())
-              ReverseMap.put(RightsDecodeMap.get(i), i);
-
-          for (int i : AuthorizationRole.keySet())
-              ReverseMap.put(AuthorizationRole.get(i), i);
-          */
     }
+
+    private ASN1ObjectIdentifier oid;
+    ASN1ApplicationSpecific accessRights;
 
     public static String getRoleDescription(int i)
     {
@@ -153,7 +141,7 @@ public class CertificateHolderAuthorization
     }
 
     /**
-     * create a DERApplicationSpecific and set the access rights to "rights"
+     * create an ASN1TaggedObject and set the access rights to "rights"
      *
      * @param rights byte containing the rights.
      */

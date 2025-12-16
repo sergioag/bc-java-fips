@@ -11,7 +11,6 @@ import javax.crypto.SecretKeyFactory;
 import org.bouncycastle.asn1.DERNull;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PBKDF2Params;
-//import org.bouncycastle.asn1.pkcs.PBMAC1Params;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.jcajce.io.MacOutputStream;
@@ -187,6 +186,7 @@ public class JcePBMac1CalculatorBuilder
                 salt = pbeParams.getSalt();
                 iterationCount = BigIntegers.intValueExact(pbeParams.getIterationCount());
                 keySize = BigIntegers.intValueExact(pbeParams.getKeyLength()) * 8;
+                prf = pbeParams.getPrf();
             }
             
             SecretKeyFactory secFact = helper.createSecretKeyFactory("PBKDF2");
@@ -199,7 +199,7 @@ public class JcePBMac1CalculatorBuilder
             {
                 public AlgorithmIdentifier getAlgorithmIdentifier()
                 {
-                    return new AlgorithmIdentifier(PKCSObjectIdentifiers.pkcs_5.branch("14"), // id_PBMAC1
+                    return new AlgorithmIdentifier(PKCSObjectIdentifiers.pkcs_5.branch("14"),
                         new PBMAC1Params(
                             new AlgorithmIdentifier(PKCSObjectIdentifiers.id_PBES2, new PBKDF2Params(salt, iterationCount, (keySize + 7) / 8, prf)),
                             macAlgorithm));

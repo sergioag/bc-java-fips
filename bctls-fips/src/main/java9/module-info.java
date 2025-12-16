@@ -5,6 +5,7 @@ module org.bouncycastle.fips.tls
     requires java.logging;
     requires org.bouncycastle.fips.core;
     requires org.bouncycastle.fips.util;
+    requires static org.bouncycastle.fips.bcpqc;
 
     exports org.bouncycastle.jsse;
     exports org.bouncycastle.tls;

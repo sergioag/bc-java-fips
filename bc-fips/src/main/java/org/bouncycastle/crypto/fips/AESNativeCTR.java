@@ -35,114 +35,134 @@ class AESNativeCTR implements StreamCipher, SkippingStreamCipher, MultiBlockCiph
     @Override
     public int processBlock(byte[] in, int inOff, byte[] out, int outOff) throws DataLengthException, IllegalStateException
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+
+            return processBytes(referenceWrapper.getReference(), in, inOff, getBlockSize(), out, outOff);
         }
-
-        return processBytes(referenceWrapper.getReference(), in, inOff, getBlockSize(), out, outOff);
-
     }
 
     @Override
     public int getMultiBlockSize()
     {
-        return getMultiBlockSize(referenceWrapper.getReference());
+        synchronized (this)
+        {
+            return getMultiBlockSize(referenceWrapper.getReference());
+        }
     }
 
     @Override
     public int processBlocks(byte[] in, int inOff, int blockCount, byte[] out, int outOff) throws DataLengthException, IllegalStateException
     {
-        int extent = getBlockSize() * blockCount;
-
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            int extent = getBlockSize() * blockCount;
 
-        return processBytes(referenceWrapper.getReference(), in, inOff, extent, out, outOff);
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+
+            return processBytes(referenceWrapper.getReference(), in, inOff, extent, out, outOff);
+        }
     }
 
     @Override
     public long skip(long numberOfBytes)
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+            return skip(referenceWrapper.getReference(), numberOfBytes);
         }
-        return skip(referenceWrapper.getReference(), numberOfBytes);
     }
 
     @Override
     public long seekTo(long position)
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+            return seekTo(referenceWrapper.getReference(), position);
         }
-        return seekTo(referenceWrapper.getReference(), position);
     }
 
     @Override
     public long getPosition()
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+            return getPosition(referenceWrapper.getReference());
         }
-        return getPosition(referenceWrapper.getReference());
     }
 
 
     @Override
     public void init(boolean forEncryption, CipherParameters params) throws IllegalArgumentException
     {
-        if (params instanceof ParametersWithIV)
+        synchronized (this)
         {
-            ParametersWithIV ivParam = (ParametersWithIV) params;
-            byte[] iv = ivParam.getIV();
-
-            int blockSize = getBlockSize();
-
-            int maxCounterSize = (8 > blockSize / 2) ? blockSize / 2 : 8;
-
-            if (blockSize - iv.length > maxCounterSize)
+            if (params instanceof ParametersWithIV)
             {
-                throw new IllegalArgumentException("CTR mode requires IV of at least: " + (blockSize - maxCounterSize) + " bytes.");
-            }
+                ParametersWithIV ivParam = (ParametersWithIV) params;
+                byte[] iv = ivParam.getIV();
 
-            if (referenceWrapper == null)
-            {
-                referenceWrapper = new CTRRefWrapper(makeNative());
-            }
+                int blockSize = getBlockSize();
 
-            // if null it's an IV changed only.
-            if (ivParam.getParameters() == null)
-            {
-                init(referenceWrapper.getReference(), null, iv);
+                int maxCounterSize = (8 > blockSize / 2) ? blockSize / 2 : 8;
+
+                if (blockSize - iv.length > maxCounterSize)
+                {
+                    throw new IllegalArgumentException("CTR mode requires IV of at least: " + (blockSize - maxCounterSize) + " bytes.");
+                }
+
+                if (referenceWrapper == null)
+                {
+                    referenceWrapper = new CTRRefWrapper(makeNative());
+                }
+
+                // if null it's an IV changed only.
+                if (ivParam.getParameters() == null)
+                {
+                    init(referenceWrapper.getReference(), null, iv);
+                }
+                else
+                {
+                    byte[] key = ((KeyParameter) ivParam.getParameters()).getKey();
+
+                    switch (key.length)
+                    {
+                        case 16:
+                        case 24:
+                        case 32:
+                            break;
+                        default:
+                            throw new IllegalArgumentException("invalid key length, key must be 16,24 or 32 bytes");
+                    }
+
+                    init(referenceWrapper.getReference(), key, iv);
+                }
+
+                reset();
             }
             else
             {
-                byte[] key = ((KeyParameter) ivParam.getParameters()).getKey();
-
-                switch (key.length)
-                {
-                    case 16:
-                    case 24:
-                    case 32:
-                        break;
-                    default:
-                        throw new IllegalArgumentException("invalid key length, key must be 16,24 or 32 bytes");
-                }
-
-                init(referenceWrapper.getReference(), key, iv);
+                throw new IllegalArgumentException("CTR mode requires ParametersWithIV");
             }
-
-            reset();
-        }
-        else
-        {
-            throw new IllegalArgumentException("CTR mode requires ParametersWithIV");
         }
     }
 
@@ -157,33 +177,42 @@ class AESNativeCTR implements StreamCipher, SkippingStreamCipher, MultiBlockCiph
     @Override
     public byte returnByte(byte in)
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+            return returnByte(referenceWrapper.getReference(), in);
         }
-        return returnByte(referenceWrapper.getReference(), in);
     }
 
     @Override
     public int processBytes(byte[] in, int inOff, int len, byte[] out, int outOff) throws DataLengthException
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return processBytes(referenceWrapper.getReference(), in, inOff, len, out, outOff);
+            return processBytes(referenceWrapper.getReference(), in, inOff, len, out, outOff);
+        }
     }
 
     @Override
     public void reset()
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            return;
-        }
+            if (referenceWrapper == null)
+            {
+                return;
+            }
 
-        reset(referenceWrapper.getReference());
+            reset(referenceWrapper.getReference());
+        }
     }
 
     private static native long getPosition(long reference);
@@ -267,6 +296,8 @@ class AESNativeCTR implements StreamCipher, SkippingStreamCipher, MultiBlockCiph
                     ctrCipher.init(false, new ParametersWithIV(new KeyParameterImpl(key), iv));
 
                     ctrCipher.processBlocks(enc, 0, 2, buf, 0);
+
+                    ctrCipher.referenceWrapper = null; // Force internal clearing of cipher state
 
                     return Arrays.areEqual(data, buf);
                 }

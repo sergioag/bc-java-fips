@@ -79,20 +79,20 @@ Versions
 ========
 
 Currently, the following versions are used here:
-- Provider: [bc-fips-2.1.1.jar](https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/2.1.1/bc-fips-2.1.1.jar) ``SHA256SUM=a430d935ad6cec6d045930758457740f5a5f8f9715894e347f6800f7926a7321``
-- Provider source: [bc-fips-2.1.1-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/2.1.1/bc-fips-2.1.1-sources.jar) ``SHA256SUM=d9fe04bcbb610a7f136c0da559a367d4d6968c03196f6e90cc8057087b86530d``
-- ASN.1 Utility Classes: [bcutil-fips-2.1.4.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcutil-fips/2.1.4/bcutil-fips-2.1.4.jar) ``SHA256SUM=e169519e6441fb19cabf633d44fcef211506793e5be499ac9215648bd20634e0``
-- ASN.1 Utility Classes source: [bcutil-fips-2.1.4-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcutil-fips/2.1.4/bcutil-fips-2.1.4-sources.jar) ``SHA256SUM=59e04c70af8d33f7da11fe7014c04f9cddaaca7f280aa006a066d8eaabe8965c``
-- PKIX/CMS/EAC/PKCS/OCSP/TSP/OPENSSL: [bcpkix-fips-2.1.9.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/2.1.9/bcpkix-fips-2.1.9.jar) ``SHA256SUM=c31a4aeeda18f98b06deab50f6c5fa972eb87555ef134268be28eed95fadece7``
-- PKIX/CMS/EAC/PKCS/OCSP/TSP/OPENSSL source: [bcpkix-fips-2.1.9-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/2.1.9/bcpkix-fips-2.1.9-sources.jar) ``SHA256SUM=5bb51e017dd76ac9d4e304f0e353016f466921925bc515ba52ebb60955dcab18``
+- Provider: [bc-fips-2.1.2.jar](https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/2.1.2/bc-fips-2.1.2.jar) ``SHA256SUM=044fcd8a29d236edea8a5b414406cdae63b475f9ad9f05fe2dc904a277941115``
+- Provider source: [bc-fips-2.1.2-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/2.1.2/bc-fips-2.1.2-sources.jar) ``SHA256SUM=028285b70122072508cb7d1b916a192c61f1fa1786b23c68dc51bb4f71919067``
+- ASN.1 Utility Classes: [bcutil-fips-2.1.5.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcutil-fips/2.1.5/bcutil-fips-2.1.5.jar) ``SHA256SUM=503aaf5c2c5b7c729547462efe13699b5f6dacf9be150b7c48bba974b793dc92``
+- ASN.1 Utility Classes source: [bcutil-fips-2.1.5-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcutil-fips/2.1.5/bcutil-fips-2.1.5-sources.jar) ``SHA256SUM=a125d3dfb0e74d7b1ac57dec8fa2ee9204dfb0ff2702e3700ca414f22e710320``
+- PKIX/CMS/EAC/PKCS/OCSP/TSP/OPENSSL: [bcpkix-fips-2.1.10.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/2.1.10/bcpkix-fips-2.1.10.jar) ``SHA256SUM=c4370064664d474d8681f55f302cfdade4cae0f3d798b10fd18b0ab8fbd6fed1``
+- PKIX/CMS/EAC/PKCS/OCSP/TSP/OPENSSL source: [bcpkix-fips-2.1.10-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/2.1.10/bcpkix-fips-2.1.10-sources.jar) ``SHA256SUM=47145026243e35e1a68224cb92fa6d642485ad195edb4e66942d722ca5ac347a``
 - SMIME: [bcmail-fips-2.1.6.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcmail-fips/2.1.6/bcmail-fips-2.1.6.jar) ``SHA256SUM=9568345307a8f4bddff50dda1fcbecabe2a011323d2998baa388548a8871e7d8``
 - SMIME source: [bcmail-fips-2.1.6-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcmail-fips/2.1.6/bcmail-fips-2.1.6-sources.jar) ``SHA256SUM=7f837bd9749f6c059ee794a99ec51b313d47d4bdf964555389e5b6323fa975c0``
 - Jakarta SMIME: [bcjmail-fips-2.1.6.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcjmail-fips/2.1.6/bcjmail-fips-2.1.6.jar) ``SHA256SUM=134bd06e17e66f13319b5e90781695d9c2bd586f4ed1dc3fc6f833279a750bc9``
 - Jakarta SMIME source: [bcjmail-fips-2.1.6-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcjmail-fips/2.1.6/bcjmail-fips-2.1.6-sources.jar) ``SHA256SUM=7350bc10ecdb43982abe842266c4c0501672c76e6944d8a877032dc4ef84fa6f``
 - OpenPGP/BCPG: [bcpg-fips-2.1.11.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpg-fips/2.1.11/bcpg-fips-2.1.11.jar) ``SHA256SUM=ea51efee825bd0d61c3d22cff5a127898edc7ca62ba454fbcf4789801031d850``
 - OpenPGP/BCPG source: [bcpg-fips-2.1.11-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bcpg-fips/2.1.11/bcpg-fips-2.1.11-sources.jar) ``SHA256SUM=24915cdcefbb3b004c5f89143702c0bb02e5298069fda2e87b916ecc40235cbc``
-- DTLS/TLS API/JSSE Provider: [bctls-fips-2.1.20.jar](https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/2.1.20/bctls-fips-2.1.20.jar) ``SHA256SUM=c058a438442ea46d8abdefc95e581ebf2834e50504bda925a945b1f4ceb48d86``
-- DTLS/TLS API/JSSE Provider source: [bctls-fips-2.1.20-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/2.1.20/bctls-fips-2.1.20-sources.jar) ``SHA256SUM=33d599405cca8e1567f408d0e9df7ec8a774fff4c808467ae5a589db534f025d``
+- DTLS/TLS API/JSSE Provider: [bctls-fips-2.1.22.jar](https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/2.1.22/bctls-fips-2.1.22.jar) ``SHA256SUM=688410563445e1a65ff33cb67842499f0788994d752c3df8f7ea4a0d40ddbf50``
+- DTLS/TLS API/JSSE Provider source: [bctls-fips-2.1.22-sources.jar](https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/2.1.22/bctls-fips-2.1.22-sources.jar) ``SHA256SUM=015d508ffaf05c53ec07193b83b7e857c59ce2472f1a87a2033bfd05e79fe50b``
 
 I try to update to new versions as soon as they get published, but there's no
 guarantee of the timing or if it will happen at all. 

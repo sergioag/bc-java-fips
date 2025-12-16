@@ -7,9 +7,8 @@ import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.DERSequence;
-import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.pkcs.PBKDF2Params;
-import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 
 /**
  * From https://datatracker.ietf.org/doc/html/rfc8018
@@ -20,7 +19,7 @@ import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
  *     messageAuthScheme AlgorithmIdentifier {{PBMAC1-MACs}} }
  * </pre>
  */
-public class PBMAC1Params
+class PBMAC1Params
     extends ASN1Object
     implements PKCSObjectIdentifiers
 {
@@ -78,6 +77,6 @@ public class PBMAC1Params
 
     public ASN1Primitive toASN1Primitive()
     {
-        return new DERSequence(new ASN1Encodable[] {func, scheme});
+        return new DERSequence(new ASN1Encodable[] { func, scheme});
     }
 }

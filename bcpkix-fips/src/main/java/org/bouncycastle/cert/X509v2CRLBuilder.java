@@ -490,7 +490,7 @@ public class X509v2CRLBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalStateException("cannot add altSignatureAlgorithm extension", e);
+            throw new IllegalStateException("cannot add altSignatureAlgorithm extension", e);
         }
 
         tbsGen.setExtensions(extGenerator.generate());
@@ -509,7 +509,7 @@ public class X509v2CRLBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalArgumentException("cannot produce certificate signature", e);
+            throw new IllegalArgumentException("cannot produce certificate signature", e);
         }
     }
 
@@ -521,7 +521,7 @@ public class X509v2CRLBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalStateException("cannot produce certificate signature", e);
+            throw new IllegalStateException("cannot produce certificate signature", e);
         }
     }
 

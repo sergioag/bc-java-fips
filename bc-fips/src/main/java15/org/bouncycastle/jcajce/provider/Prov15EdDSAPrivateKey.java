@@ -86,7 +86,7 @@ class Prov15EdDSAPrivateKey
     {
         if (isDestroyed())
         {
-             return KeyUtil.destroyedPrivateKeyToString("EdDSA");
+            return KeyUtil.destroyedPrivateKeyToString("EdDSA");
         }
 
         return KeyUtil.keyToString("Private Key", getAlgorithm(), basePublicKey);
@@ -99,12 +99,19 @@ class Prov15EdDSAPrivateKey
             return true;
         }
 
+        if (!(o instanceof EdECPrivateKey))
+        {
+            return false;
+        }
+
         if (o instanceof Prov15EdDSAPrivateKey)
         {
             return this.baseKey.equals(((Prov15EdDSAPrivateKey)o).baseKey);
         }
 
-        return false;
+        EdECPrivateKey other = (EdECPrivateKey)o;
+
+        return Arrays.constantTimeAreEqual(other.getEncoded(), this.getEncoded());
     }
 
     public int hashCode()
@@ -113,7 +120,7 @@ class Prov15EdDSAPrivateKey
     }
 
     private void readObject(
-    ObjectInputStream in)
+        ObjectInputStream in)
         throws IOException, ClassNotFoundException
     {
         in.defaultReadObject();
@@ -125,7 +132,7 @@ class Prov15EdDSAPrivateKey
     }
 
     private void writeObject(
-    ObjectOutputStream out)
+        ObjectOutputStream out)
         throws IOException
     {
         if (isDestroyed())

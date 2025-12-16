@@ -13,19 +13,17 @@ import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.Certificate;
+
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.ExtensionsGenerator;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.asn1.x509.TBSCertificate;
 
 /**
  * General tool for handling the extension described in: https://datatracker.ietf.org/doc/draft-bonnell-lamps-chameleon-certs/
  */
 public class DeltaCertificateTool
 {
-    private static ASN1ObjectIdentifier deltaCertificateDescriptor = new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1");
-
     public static Extension makeDeltaCertificateExtension(boolean isCritical, Certificate deltaCert)
         throws IOException
     {
@@ -41,7 +39,7 @@ public class DeltaCertificateTool
 
         ASN1OctetString extnValue = new DEROctetString(descriptor.getEncoded(ASN1Encoding.DER));
 
-        return new Extension(deltaCertificateDescriptor, isCritical, extnValue);
+        return new Extension(DeltaCertificateDescriptor.deltaCertificateDescriptor, isCritical, extnValue);
     }
 
     public static Extension makeDeltaCertificateExtension(boolean isCritical, X509CertificateHolder deltaCert)
@@ -54,7 +52,7 @@ public class DeltaCertificateTool
     {
         Extensions baseExtensions = baseTBSCert.getExtensions();
 
-        Extension dcdExtension = baseExtensions.getExtension(deltaCertificateDescriptor);
+        Extension dcdExtension = baseExtensions.getExtension(DeltaCertificateDescriptor.deltaCertificateDescriptor);
         if (dcdExtension == null)
         {
             throw new IllegalStateException("no deltaCertificateDescriptor present");
@@ -77,7 +75,7 @@ public class DeltaCertificateTool
             issuer = baseTBSCert.getIssuer();
         }
 
-        Validity validity = descriptor.getValidityObject();
+        Validity validity = Validity.getInstance(descriptor.getValidity());
         if (validity == null)
         {
             validity = new Validity(baseTBSCert.getStartDate(), baseTBSCert.getEndDate());
@@ -94,21 +92,21 @@ public class DeltaCertificateTool
         Extensions extensions = extractDeltaExtensions(descriptor.getExtensions(), baseExtensions);
 
         // TODO Copy over the issuerUniqueID and/or subjectUniqueID (if the issuer/subject resp. are unmodified)?
-        TBSCertificate tbsCertificate = TBSCertificate.getInstance(new TBSCert(version, serialNumber, signature, issuer, validity, subject,
-            subjectPublicKeyInfo, null, null, extensions).toASN1Primitive());
+        TBSCertificate tbsCertificate = new TBSCertificate(version, serialNumber, signature, issuer, validity, subject,
+            subjectPublicKeyInfo, null, null, extensions);
 
-        return Certificate.getInstance(new DERSequence(new ASN1Encodable[]{tbsCertificate, signature, descriptor.getSignatureValue()}));
+        return Certificate.getInstance(new DERSequence(new ASN1Encodable[] {org.bouncycastle.asn1.x509.TBSCertificate.getInstance(tbsCertificate.toASN1Primitive()), signature, descriptor.getSignatureValue()}));
     }
 
     public static X509CertificateHolder extractDeltaCertificate(X509CertificateHolder baseCert)
     {
-        return new X509CertificateHolder(extractDeltaCertificate(baseCert.getTBSCertificate()));
+        return new X509CertificateHolder(extractDeltaCertificate(TBSCertificate.getInstance(baseCert.getTBSCertificate().toASN1Primitive())));
     }
 
     public static DeltaCertificateDescriptor trimDeltaCertificateDescriptor(DeltaCertificateDescriptor descriptor,
-        TBSCertificate tbsCertificate, Extensions tbsExtensions)
+        org.bouncycastle.asn1.x509.TBSCertificate tbsCertificate, Extensions tbsExtensions)
     {
-        return descriptor.trimTo(tbsCertificate, tbsExtensions);
+        return DeltaCertificateDescriptor.trimDeltaCertificateDescriptor(descriptor, tbsCertificate, tbsExtensions);
     }
 
     private static Extensions extractDeltaExtensions(Extensions descriptorExtensions, Extensions baseExtensions)
@@ -119,7 +117,7 @@ public class DeltaCertificateTool
         while (baseEnum.hasMoreElements())
         {
             ASN1ObjectIdentifier oid = (ASN1ObjectIdentifier)baseEnum.nextElement();
-            if (!deltaCertificateDescriptor.equals(oid))
+            if (!DeltaCertificateDescriptor.deltaCertificateDescriptor.equals(oid))
             {
                 extGen.addExtension(baseExtensions.getExtension(oid));
             }

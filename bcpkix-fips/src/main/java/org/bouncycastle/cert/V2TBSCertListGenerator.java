@@ -260,7 +260,7 @@ class V2TBSCertListGenerator
 
         try
         {
-            return new DERSequence(new ASN1Encodable[] {Extension.reasonCode, new DEROctetString(crlReason.getEncoded())});
+            return new DERSequence(new ASN1Encodable[] { Extension.reasonCode, new DEROctetString(crlReason.getEncoded()) });
         }
         catch (IOException e)
         {
@@ -272,7 +272,7 @@ class V2TBSCertListGenerator
     {
         try
         {
-            return new DERSequence(new ASN1Encodable[] {Extension.invalidityDate, new DEROctetString(invalidityDate.getEncoded())});
+            return new DERSequence(new ASN1Encodable[] { Extension.invalidityDate, new DEROctetString(invalidityDate.getEncoded()) });
         }
         catch (IOException e)
         {

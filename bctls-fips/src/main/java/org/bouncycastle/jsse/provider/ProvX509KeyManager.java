@@ -3,6 +3,7 @@ package org.bouncycastle.jsse.provider;
 import java.lang.ref.SoftReference;
 import java.net.Socket;
 import java.security.Key;
+import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.KeyStore.ProtectionParameter;
 import java.security.KeyStoreException;
@@ -16,6 +17,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.DSAPublicKey;
 import java.security.interfaces.ECPublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -34,6 +36,7 @@ import javax.net.ssl.SSLEngine;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
+import org.bouncycastle.asn1.x509.TBSCertificate;
 import org.bouncycastle.asn1.x9.ECNamedCurveTable;
 import org.bouncycastle.jcajce.util.JcaJceHelper;
 import org.bouncycastle.jsse.BCExtendedSSLSession;
@@ -158,6 +161,10 @@ class ProvX509KeyManager
         addFilter(filters, "Ed25519");
         addFilter(filters, "Ed448");
 
+        addFilter(filters, "ML-DSA-44");
+        addFilter(filters, "ML-DSA-65");
+        addFilter(filters, "ML-DSA-87");
+
         addECFilter13(filters, NamedGroup.brainpoolP256r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP384r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP512r1tls13);
@@ -182,6 +189,10 @@ class ProvX509KeyManager
 
         addFilter(filters, "Ed25519");
         addFilter(filters, "Ed448");
+
+        addFilter(filters, "ML-DSA-44");
+        addFilter(filters, "ML-DSA-65");
+        addFilter(filters, "ML-DSA-87");
 
         addECFilter13(filters, NamedGroup.brainpoolP256r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP384r1tls13);
@@ -688,7 +699,7 @@ class ProvX509KeyManager
             return false;
         }
 
-        PublicKey publicKey = eeCert.getPublicKey();
+        PublicKey publicKey = getPublicKey(eeCert);
         boolean[] keyUsage = eeCert.getKeyUsage();
         BCAlgorithmConstraints algorithmConstraints = TransportData.getAlgorithmConstraints(transportData, true);
 
@@ -752,7 +763,7 @@ class ProvX509KeyManager
         /*
          * Prefer RSA certificates with more specific KeyUsage over "multi-use" ones.
          */
-        if ("RSA".equalsIgnoreCase(JsseUtils.getPublicKeyAlgorithm(certificate.getPublicKey())))
+        if ("RSA".equalsIgnoreCase(JsseUtils.getPublicKeyAlgorithm(getPublicKey(certificate))))
         {
             boolean[] keyUsage = certificate.getKeyUsage();
             if (ProvAlgorithmChecker.supportsKeyUsage(keyUsage, ProvAlgorithmChecker.KU_DIGITAL_SIGNATURE) &&
@@ -779,7 +790,7 @@ class ProvX509KeyManager
     {
         Map<String, PublicKeyFilter> filters = forServer ? FILTERS_SERVER : FILTERS_CLIENT;
 
-        PublicKey publicKey = eeCert.getPublicKey();
+        PublicKey publicKey = getPublicKey(eeCert);
         boolean[] keyUsage = eeCert.getKeyUsage();
 
         for (int keyTypeIndex = 0; keyTypeIndex < keyTypeLimit; ++keyTypeIndex)
@@ -967,5 +978,29 @@ class ProvX509KeyManager
             }
             return false;
         }
+    }
+
+    private static PublicKey getPublicKey(X509Certificate cert)
+    {
+        PublicKey pubKey = cert.getPublicKey();
+
+        // only happens for PQC certificates
+        if (pubKey == null)
+        {
+            try
+            {
+                TBSCertificate tbsCertificate = TBSCertificate.getInstance(cert.getTBSCertificate());
+
+                KeyFactory keyFact = KeyFactory.getInstance(tbsCertificate.getSubjectPublicKeyInfo().getAlgorithm().getAlgorithm().getId(), "BCPQC");
+
+                return keyFact.generatePublic(new X509EncodedKeySpec(tbsCertificate.getSubjectPublicKeyInfo().getEncoded()));
+            }
+            catch (Exception e)
+            {
+                throw new IllegalStateException("unable to process PQC key: " + e.getMessage(), e);
+            }
+        }
+
+        return pubKey;
     }
 }

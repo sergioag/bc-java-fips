@@ -4,11 +4,8 @@ import org.bouncycastle.util.Properties;
 
 import java.lang.ref.PhantomReference;
 import java.lang.ref.ReferenceQueue;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -17,34 +14,58 @@ public class DisposalDaemon
 {
     private static final Logger LOG = Logger.getLogger(DisposalDaemon.class.getName());
 
-    private static ReferenceQueue<Disposable> referenceQueue = new ReferenceQueue<Disposable>();
+    private static final ReferenceQueue<Disposable> referenceQueue = new ReferenceQueue<Disposable>();
 
-    private static Set<ReferenceWrapperWithDisposerRunnable> refs = Collections.synchronizedSet(new HashSet<ReferenceWrapperWithDisposerRunnable>());
+    private static final Set<ReferenceWrapperWithDisposerRunnable> refs = ConcurrentHashMap.newKeySet();
 
     private static final ScheduledExecutorService cleanupExecutor;
 
     private static final DisposalDaemon disposalDaemon = new DisposalDaemon();
     private static final Thread disposalThread;
-    private static final long cleanupDelay;
+    private static final long cleanupDelayMillis;
     private static final String CLEANUP_DELAY_PROP = "org.bouncycastle.native.cleanup_delay";
+    private static final String DISPOSAL_DAEMON_PRIORITY = "org.bouncycastle.native.cleanup_priority";
+
+
     static
     {
-        cleanupDelay = Properties.asInteger(CLEANUP_DELAY_PROP,5);
 
-        //
-        // Clean up executor accepts references that are no longer needed
-        // and disposes of them in turn.
-        //
-        cleanupExecutor = Executors.newSingleThreadScheduledExecutor(new ThreadFactory()
+        String delayProp = Properties.getPropertyValue(CLEANUP_DELAY_PROP, "0").trim();
+        if (delayProp.endsWith("ms"))
         {
-            @Override
-            public Thread newThread(Runnable r)
+            delayProp = delayProp.replace("ms", "").trim();
+            cleanupDelayMillis = Long.parseLong(delayProp);
+        }
+        else
+        {
+            cleanupDelayMillis = Long.parseLong(delayProp) * 1000L;
+        }
+
+
+        if (cleanupDelayMillis > 0)
+        {
+            //
+            // Clean up executor accepts references that are no longer needed
+            // and disposes of them in turn.
+            //
+            cleanupExecutor = Executors.newSingleThreadScheduledExecutor(new ThreadFactory()
             {
-                Thread t  = new Thread(r,"BC Cleanup Executor");
-                t.setDaemon(true);
-                return t;
-            }
-        });
+                @Override
+                public Thread newThread(Runnable r)
+                {
+                    Thread t = new Thread(r, "BC Cleanup Executor");
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+        }
+        else
+        {
+            cleanupExecutor = null;
+        }
+
+        String ddPriority = Properties.getPropertyValue(DISPOSAL_DAEMON_PRIORITY, "min").trim();
+
 
         //
         // Sets up the daemon thread that deals with items on the reference
@@ -52,6 +73,24 @@ public class DisposalDaemon
         //
         disposalThread = new Thread(disposalDaemon, "BC Disposal Daemon");
         disposalThread.setDaemon(true);
+
+        if ("min".equals(ddPriority))
+        {
+            disposalThread.setPriority(Thread.MIN_PRIORITY);
+        }
+        else if ("normal".equals(ddPriority))
+        {
+            disposalThread.setPriority(Thread.NORM_PRIORITY);
+        }
+        else if ("high".equals(ddPriority))
+        {
+            disposalThread.setPriority(Thread.MAX_PRIORITY);
+        }
+        else
+        {
+            throw new IllegalArgumentException("Unknown disposal daemon priority: " + ddPriority);
+        }
+
         disposalThread.start();
 
         addShutdownHook();
@@ -62,21 +101,33 @@ public class DisposalDaemon
         //
         // On shutdown clean up the reference queue.
         //
-        Runtime.getRuntime().addShutdownHook(new Thread()
-        {
-            @Override
-            public void run()
-            {
-                ReferenceWrapperWithDisposerRunnable item = (ReferenceWrapperWithDisposerRunnable) referenceQueue.poll();
-                while (item != null)
-                {
-                    refs.remove(item);
-                    item.dispose();
-                    item = (ReferenceWrapperWithDisposerRunnable) referenceQueue.poll();
-                }
 
-            }
-        });
+        try
+        {
+            Runtime.getRuntime().addShutdownHook(new Thread()
+            {
+                @Override
+                public void run()
+                {
+                    ReferenceWrapperWithDisposerRunnable item = (ReferenceWrapperWithDisposerRunnable) referenceQueue.poll();
+                    while (item != null)
+                    {
+                        refs.remove(item);
+                        item.dispose();
+                        item = (ReferenceWrapperWithDisposerRunnable) referenceQueue.poll();
+                    }
+
+                }
+            });
+        }
+        catch (Throwable t)
+        {
+            //
+            // Adding the shutdown hook can fail if circumstances are such that the JVM is
+            // in the process of shutting down while the module is starting up.
+            //
+            LOG.warning("adding shutdown hook: " + t.getMessage());
+        }
     }
 
     public static void addDisposable(Disposable disposable)
@@ -93,22 +144,32 @@ public class DisposalDaemon
             {
                 final ReferenceWrapperWithDisposerRunnable item = (ReferenceWrapperWithDisposerRunnable) referenceQueue.remove();
                 refs.remove(item);
-                //
-                // Delay in order to avoid freeing a reference that the GC has
-                // decided is unreachable concurrently with its last use.
-                //
-                cleanupExecutor.schedule(new Runnable()
+
+                if (cleanupExecutor == null)
                 {
-                    @Override
-                    public void run()
+                    item.dispose();
+                }
+                else
+                {
+                    //
+                    // Delay in order to avoid freeing a reference that the GC has
+                    // decided is unreachable concurrently with its last use.
+                    //
+                    cleanupExecutor.schedule(new Runnable()
                     {
-                        item.dispose();
-                    }
-                }, cleanupDelay, TimeUnit.SECONDS);
-            } catch (InterruptedException iex)
+                        @Override
+                        public void run()
+                        {
+                            item.dispose();
+                        }
+                    }, cleanupDelayMillis, TimeUnit.MILLISECONDS);
+                }
+            }
+            catch (InterruptedException iex)
             {
                 Thread.currentThread().interrupt();
-            } catch (Throwable e)
+            }
+            catch (Throwable e)
             {
                 if (LOG.isLoggable(Level.FINE))
                 {

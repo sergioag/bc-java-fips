@@ -332,7 +332,6 @@ public class X509CRLHolder
         return verifier.verify(x509CRL.getSignature().getOctets());
     }
 
-    /*
     public boolean isAlternativeSignatureValid(ContentVerifierProvider verifierProvider)
         throws CertException
     {
@@ -376,9 +375,7 @@ public class X509CRLHolder
 
         return verifier.verify(altSigValue.getSignature().getOctets());
     }
-     */
-
-
+    
     public boolean equals(
         Object o)
     {

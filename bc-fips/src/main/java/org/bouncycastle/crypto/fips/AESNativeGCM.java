@@ -50,91 +50,94 @@ class AESNativeGCM
     }
 
     public void init(boolean forEncryption, CipherParameters params)
-            throws IllegalArgumentException
+    throws IllegalArgumentException
     {
-        this.forEncryption = forEncryption;
-        KeyParameter keyParam;
-        byte[] newNonce = null;
-        keptMac = null;
-
-        if (params instanceof AEADParameters)
+        synchronized (this)
         {
-            AEADParameters param = (AEADParameters) params;
+            this.forEncryption = forEncryption;
+            KeyParameter keyParam;
+            byte[] newNonce = null;
+            keptMac = null;
 
-            newNonce = param.getNonce();
-            initialAssociatedText = param.getAssociatedText();
-
-            int macSizeBits = param.getMacSize();
-            if (macSizeBits < 32 || macSizeBits > 128 || macSizeBits % 8 != 0)
+            if (params instanceof AEADParameters)
             {
-                throw new IllegalArgumentException("invalid value for MAC size: " + macSizeBits);
+                AEADParameters param = (AEADParameters) params;
+
+                newNonce = param.getNonce();
+                initialAssociatedText = param.getAssociatedText();
+
+                int macSizeBits = param.getMacSize();
+                if (macSizeBits < 32 || macSizeBits > 128 || macSizeBits % 8 != 0)
+                {
+                    throw new IllegalArgumentException("invalid value for MAC size: " + macSizeBits);
+                }
+
+                macSize = macSizeBits;
+                keyParam = param.getKey();
+            }
+            else if (params instanceof ParametersWithIV)
+            {
+                ParametersWithIV param = (ParametersWithIV) params;
+
+                newNonce = param.getIV();
+                initialAssociatedText = null;
+                macSize = 128;
+                keyParam = (KeyParameter) param.getParameters();
+            }
+            else
+            {
+                throw new IllegalArgumentException("invalid parameters passed to GCM");
             }
 
-            macSize = macSizeBits;
-            keyParam = param.getKey();
-        }
-        else if (params instanceof ParametersWithIV)
-        {
-            ParametersWithIV param = (ParametersWithIV) params;
 
-            newNonce = param.getIV();
-            initialAssociatedText = null;
-            macSize = 128;
-            keyParam = (KeyParameter) param.getParameters();
-        }
-        else
-        {
-            throw new IllegalArgumentException("invalid parameters passed to GCM");
-        }
-
-
-        if (newNonce == null || newNonce.length < 12)
-        {
-            throw new IllegalArgumentException("IV must be at least 12 bytes");
-        }
-
-        if (forEncryption)
-        {
-            if (nonce != null && Arrays.areEqual(nonce, newNonce))
+            if (newNonce == null || newNonce.length < 12)
             {
-                if (keyParam == null)
+                throw new IllegalArgumentException("IV must be at least 12 bytes");
+            }
+
+            if (forEncryption)
+            {
+                if (nonce != null && Arrays.areEqual(nonce, newNonce))
                 {
-                    throw new IllegalArgumentException("cannot reuse nonce for GCM encryption");
-                }
-                if (lastKey != null && Arrays.areEqual(lastKey, keyParam.getKey()))
-                {
-                    throw new IllegalArgumentException("cannot reuse nonce for GCM encryption");
+                    if (keyParam == null)
+                    {
+                        throw new IllegalArgumentException("cannot reuse nonce for GCM encryption");
+                    }
+                    if (lastKey != null && Arrays.areEqual(lastKey, keyParam.getKey()))
+                    {
+                        throw new IllegalArgumentException("cannot reuse nonce for GCM encryption");
+                    }
                 }
             }
+
+            nonce = newNonce;
+            if (keyParam != null)
+            {
+                lastKey = keyParam.getKey();
+            }
+
+
+            switch (lastKey.length)
+            {
+                case 16:
+                case 24:
+                case 32:
+                    break;
+                default:
+                    throw new IllegalStateException("key must be only 16,24,or 32 bytes long.");
+            }
+
+            initRef(lastKey.length);
+
+
+            initNative(
+                    refWrapper.getReference(),
+                    forEncryption, lastKey,
+                    nonce, initialAssociatedText, macSize);
+
+
+            initialised = true;
         }
-
-        nonce = newNonce;
-        if (keyParam != null)
-        {
-            lastKey = keyParam.getKey();
-        }
-
-
-        switch (lastKey.length)
-        {
-            case 16:
-            case 24:
-            case 32:
-                break;
-            default:
-                throw new IllegalStateException("key must be only 16,24,or 32 bytes long.");
-        }
-
-        initRef(lastKey.length);
-
-
-        initNative(
-                refWrapper.getReference(),
-                forEncryption, lastKey,
-                nonce, initialAssociatedText, macSize);
-
-
-        initialised = true;
     }
 
 
@@ -153,181 +156,152 @@ class AESNativeGCM
     @Override
     public void processAADByte(byte in)
     {
-        if (refWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("GCM is uninitialized");
+            if (refWrapper == null)
+            {
+                throw new IllegalStateException("GCM is uninitialized");
+            }
+            processAADByte(refWrapper.getReference(), in);
         }
-        processAADByte(refWrapper.getReference(), in);
     }
 
 
     @Override
     public void processAADBytes(byte[] in, int inOff, int len)
     {
-//        if (inOff < 0)
-//        {
-//            throw new IllegalArgumentException("inOff is negative");
-//        }
-//
-//        if (len < 0)
-//        {
-//            throw new IllegalArgumentException("len is negative");
-//        }
-//
-//        if (inOff + len > in.length)
-//        {
-//            throw new IllegalArgumentException("inOff + len past end of data");
-//        }
-//
-        if (refWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("GCM is uninitialized");
-        }
+            if (refWrapper == null)
+            {
+                throw new IllegalStateException("GCM is uninitialized");
+            }
 
-        processAADBytes(refWrapper.getReference(), in, inOff, len);
+            processAADBytes(refWrapper.getReference(), in, inOff, len);
+        }
     }
 
 
     @Override
     public int processByte(byte in, byte[] out, int outOff)
-            throws DataLengthException
+    throws DataLengthException
     {
-//        if (outOff < 0)
-//        {
-//            throw new IllegalArgumentException("outOff is negative");
-//        }
-//
-//        if (outOff > out.length)
-//        {
-//            throw new IllegalArgumentException("offset past end of output array");
-//        }
-
-        if (refWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("GCM is uninitialized");
-        }
 
-        return processByte(refWrapper.getReference(), in, out, outOff);
+            if (refWrapper == null)
+            {
+                throw new IllegalStateException("GCM is uninitialized");
+            }
+
+            return processByte(refWrapper.getReference(), in, out, outOff);
+        }
     }
 
 
     @Override
     public int processBytes(byte[] in, int inOff, int len, byte[] out, int outOff)
-            throws DataLengthException
+    throws DataLengthException
     {
-//        if (inOff < 0)
-//        {
-//            throw new IllegalStateException("inOff is negative");
-//        }
-//
-//        if (len < 0)
-//        {
-//            throw new IllegalStateException("len is negative");
-//        }
-//
-//        if (outOff < 0)
-//        {
-//            throw new IllegalStateException("outOff is negative");
-//        }
-//
-//
-//        if (inOff + len > in.length)
-//        {
-//            throw new IllegalStateException("inOff + len is past end of input");
-//        }
-//
-//        if (outOff > 0 && (out == null || outOff > out.length))
-//        {
-//            throw new IllegalArgumentException("offset past end of output array");
-//        }
-
-        if (refWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("GCM is uninitialized");
-        }
 
-        return processBytes(refWrapper.getReference(), in, inOff, len, out, outOff);
+            if (refWrapper == null)
+            {
+                throw new IllegalStateException("GCM is uninitialized");
+            }
+
+            return processBytes(refWrapper.getReference(), in, inOff, len, out, outOff);
+        }
     }
 
 
     @Override
     public int doFinal(byte[] out, int outOff)
-            throws IllegalStateException, InvalidCipherTextException
+    throws IllegalStateException, InvalidCipherTextException
     {
 
-//        if (outOff < 0)
-//        {
-//            throw new IllegalArgumentException("outOff is negative");
-//        }
-//
-//
-//        if (outOff > out.length)
-//        {
-//            throw new IllegalArgumentException("offset past end of output array");
-//        }
+        synchronized (this)
+        {
 
-        checkStatus();
+            checkStatus();
 
 
-        int len = doFinal(refWrapper.getReference(), out, outOff);
+            int len = doFinal(refWrapper.getReference(), out, outOff);
 
-        //
-        // BlockCipherTest, testing ShortTagException.
-        //
+            //
+            // BlockCipherTest, testing ShortTagException.
+            //
 
-        resetKeepMac();
-        return len;
+            resetKeepMac();
+            return len;
+        }
     }
 
 
     @Override
     public byte[] getMac()
     {
-        if (keptMac != null)
+        synchronized (this)
         {
-            return Arrays.clone(keptMac);
+            if (keptMac != null)
+            {
+                return Arrays.clone(keptMac);
+            }
+            return getMac(refWrapper.getReference());
         }
-        return getMac(refWrapper.getReference());
     }
 
 
     @Override
     public int getUpdateOutputSize(int len)
     {
-        return getUpdateOutputSize(refWrapper.getReference(), len);
+        synchronized (this)
+        {
+            return getUpdateOutputSize(refWrapper.getReference(), len);
+        }
     }
 
 
     @Override
     public int getOutputSize(int len)
     {
-        return getOutputSize(refWrapper.getReference(), len);
+        synchronized (this)
+        {
+            return getOutputSize(refWrapper.getReference(), len);
+        }
     }
 
 
     @Override
     public void reset()
     {
-        if (refWrapper == null)
+        synchronized (this)
         {
-            // deal with reset being called before init.
-            return;
-        }
+            if (refWrapper == null)
+            {
+                // deal with reset being called before init.
+                return;
+            }
 
-        reset(refWrapper.getReference());
-        initialised = false;
+            reset(refWrapper.getReference());
+            initialised = false;
+        }
     }
 
     private void resetKeepMac()
     {
-        if (refWrapper == null)
+        synchronized (this)
         {
-            // deal with reset being called before init.
-            return;
-        }
+            if (refWrapper == null)
+            {
+                // deal with reset being called before init.
+                return;
+            }
 
-        keptMac = getMac();
-        reset(refWrapper.getReference());
+            keptMac = getMac();
+            reset(refWrapper.getReference());
+        }
     }
 
 
@@ -381,7 +355,10 @@ class AESNativeGCM
      */
     void setBlocksRemainingDown(long value)
     {
-        setBlocksRemainingDown(refWrapper.getReference(), value);
+        synchronized (this)
+        {
+            setBlocksRemainingDown(refWrapper.getReference(), value);
+        }
     }
 
     // Set the blocks remaining, but only to a lesser value.
@@ -458,7 +435,7 @@ class AESNativeGCM
             {
                 @Override
                 public boolean hasTestPassed(AESNativeGCM engine)
-                        throws Exception
+                throws Exception
                 {
                     AEADBlockCipher encCipher = engine;
 
@@ -510,6 +487,8 @@ class AESNativeGCM
 
                     data = new byte[C.length];
                     System.arraycopy(dec, 0, data, 0, data.length);
+
+                    engine.refWrapper = null;  // Force internal clearing of cipher state
 
                     return Arrays.areEqual(P, data) && Arrays.areEqual(T, mac);
                 }

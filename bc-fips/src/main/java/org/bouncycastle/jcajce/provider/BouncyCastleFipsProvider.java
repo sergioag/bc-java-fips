@@ -93,7 +93,7 @@ import org.bouncycastle.util.Strings;
 public final class BouncyCastleFipsProvider
     extends Provider
 {
-    public static final String INFO = "BouncyCastle Security Provider (FIPS edition) v2.1.1";
+    public static final String INFO = "BouncyCastle Security Provider (FIPS edition) v2.1.2";
 
     public static final String PROVIDER_NAME = "BCFIPS";
 
@@ -196,7 +196,7 @@ public final class BouncyCastleFipsProvider
      */
     public BouncyCastleFipsProvider(String config, SecureRandom entropySource)
     {
-        super(PROVIDER_NAME, 2.1010, getInfoString());
+        super(PROVIDER_NAME, 2.0102, getInfoString());
 
         this.entopySource = entropySource;
         // TODO: add support for file parsing, selective disable.
@@ -861,6 +861,14 @@ public final class BouncyCastleFipsProvider
         }
     }
 
+    private static int get256BitsEffectiveEntropySize()
+    {
+        // by default we assume .9 bits per real bit
+        int effectiveBits = Properties.asInteger("org.bouncycastle.drbg.entropy_256_effective_bits", 282);
+
+        return ((effectiveBits + 7) / 8) * 8;
+    }
+
     private static class HybridEntropySource
         implements EntropySource
     {
@@ -875,7 +883,7 @@ public final class BouncyCastleFipsProvider
         {
             bytesRequired = (bitsRequired + 7) / 8;
             // remember for the seed generator we need the correct security strength for SHA-512
-            entropySource = new SignallingEntropySource(entropyDaemon, seedAvailable, baseRandom, 256);
+            entropySource = new SignallingEntropySource(entropyDaemon, seedAvailable, baseRandom, get256BitsEffectiveEntropySize());
             drbg = FipsDRBG.SHA512.fromEntropySource(new EntropySourceProvider()
                 {
                     public EntropySource get(final int bitsRequired)

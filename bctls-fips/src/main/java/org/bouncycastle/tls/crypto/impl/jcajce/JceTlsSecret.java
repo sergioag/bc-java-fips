@@ -8,6 +8,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.bouncycastle.crypto.KDFCalculator;
 import org.bouncycastle.crypto.fips.FipsKDF;
+import org.bouncycastle.tls.HashAlgorithm;
 import org.bouncycastle.tls.PRFAlgorithm;
 import org.bouncycastle.tls.TlsUtils;
 import org.bouncycastle.tls.crypto.CryptoHashAlgorithm;
@@ -91,6 +92,25 @@ public class JceTlsSecret
         }
     }
 
+    private FipsKDF.AgreementKDFPRF getHMACAlgorithmPrf(int hashAlgorithm)
+    {
+        switch (hashAlgorithm)
+        {
+        case HashAlgorithm.sha1:
+            return FipsKDF.AgreementKDFPRF.SHA1_HMAC;
+        case HashAlgorithm.sha224:
+            return FipsKDF.AgreementKDFPRF.SHA224_HMAC;
+        case HashAlgorithm.sha256:
+            return FipsKDF.AgreementKDFPRF.SHA256_HMAC;
+        case HashAlgorithm.sha384:
+            return FipsKDF.AgreementKDFPRF.SHA384_HMAC;
+        case HashAlgorithm.sha512:
+            return FipsKDF.AgreementKDFPRF.SHA512_HMAC;
+        default:
+            throw new IllegalArgumentException("invalid HashAlgorithm: " + HashAlgorithm.getText((short)hashAlgorithm));
+        }
+    }
+    
     public synchronized TlsSecret hkdfExpand(int cryptoHashAlgorithm, byte[] info, int length)
     {
         if (length < 1)
@@ -107,43 +127,52 @@ public class JceTlsSecret
         checkAlive();
 
         byte[] prk = data;
+        byte[] okm = new byte[length];
 
-        try
-        {
-            String algorithm = crypto.getHMACAlgorithmName(cryptoHashAlgorithm);
-            Mac hmac = crypto.getHelper().createMac(algorithm);
-            hmac.init(new SecretKeySpec(prk, 0, prk.length, algorithm));
+        KDFCalculator kdfCalc = new FipsKDF.AgreementOperatorFactory()
+            .createKDFCalculator(FipsKDF.HKDF
+                .withPRF(getHMACAlgorithmPrf(cryptoHashAlgorithm))
+                .using(prk).withIV(info));
 
-            byte[] okm = new byte[length];
+        kdfCalc.generateBytes(okm);
 
-            byte[] t = new byte[hashLen];
-            byte counter = 0x00;
-
-            int pos = 0;
-            for (;;)
-            {
-                hmac.update(info, 0, info.length);
-                hmac.update((byte)++counter);
-                hmac.doFinal(t, 0);
-
-                int remaining = length - pos;
-                if (remaining <= hashLen)
-                {
-                    System.arraycopy(t, 0, okm, pos, remaining);
-                    break;
-                }
-
-                System.arraycopy(t, 0, okm, pos, hashLen);
-                pos += hashLen;
-                hmac.update(t, 0, t.length);
-            }
-
-            return crypto.adoptLocalSecret(okm);
-        }
-        catch (GeneralSecurityException e)
-        {
-            throw new RuntimeException(e);
-        }
+        return crypto.adoptLocalSecret(okm);
+//        try
+//        {
+//            String algorithm = crypto.getHMACAlgorithmName(cryptoHashAlgorithm);
+//            Mac hmac = crypto.getHelper().createMac(algorithm);
+//            hmac.init(new SecretKeySpec(prk, 0, prk.length, algorithm));
+//
+//            byte[] okm = new byte[length];
+//
+//            byte[] t = new byte[hashLen];
+//            byte counter = 0x00;
+//
+//            int pos = 0;
+//            for (;;)
+//            {
+//                hmac.update(info, 0, info.length);
+//                hmac.update((byte)++counter);
+//                hmac.doFinal(t, 0);
+//
+//                int remaining = length - pos;
+//                if (remaining <= hashLen)
+//                {
+//                    System.arraycopy(t, 0, okm, pos, remaining);
+//                    break;
+//                }
+//
+//                System.arraycopy(t, 0, okm, pos, hashLen);
+//                pos += hashLen;
+//                hmac.update(t, 0, t.length);
+//            }
+//
+//            return crypto.adoptLocalSecret(okm);
+//        }
+//        catch (GeneralSecurityException e)
+//        {
+//            throw new RuntimeException(e);
+//        }
     }
 
     public synchronized TlsSecret hkdfExtract(int cryptoHashAlgorithm, TlsSecret ikm)
@@ -153,22 +182,27 @@ public class JceTlsSecret
         byte[] salt = data;
         this.data = null;
 
-        try
-        {
-            String algorithm = crypto.getHMACAlgorithmName(cryptoHashAlgorithm);
-            Mac hmac = crypto.getHelper().createMac(algorithm);
-            hmac.init(new SecretKeySpec(salt, 0, salt.length, algorithm));
+        FipsKDF.HKDFKey prk = FipsKDF.HKDF_KEY_BUILDER
+                                .withPrf(getHMACAlgorithmPrf(cryptoHashAlgorithm))
+                                .withSalt(salt).build(copyData((AbstractTlsSecret)ikm));
 
-            convert(crypto, ikm).updateMac(hmac);
-
-            byte[] prk = hmac.doFinal();
-
-            return crypto.adoptLocalSecret(prk);
-        }
-        catch (GeneralSecurityException e)
-        {
-            throw new RuntimeException(e);
-        }
+        return crypto.adoptLocalSecret(prk.getKey());
+//        try
+//        {
+//            String algorithm = crypto.getHMACAlgorithmName(cryptoHashAlgorithm);
+//            Mac hmac = crypto.getHelper().createMac(algorithm);
+//            hmac.init(new SecretKeySpec(salt, 0, salt.length, algorithm));
+//
+//            convert(crypto, ikm).updateMac(hmac);
+//
+//            byte[] prk = hmac.doFinal();
+//
+//            return crypto.adoptLocalSecret(prk);
+//        }
+//        catch (GeneralSecurityException e)
+//        {
+//            throw new RuntimeException(e);
+//        }
     }
 
     protected AbstractTlsCrypto getCrypto()

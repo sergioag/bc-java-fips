@@ -9,7 +9,6 @@ import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.ASN1TaggedObject;
 import org.bouncycastle.asn1.BERSequence;
 import org.bouncycastle.asn1.BERTaggedObject;
-import org.bouncycastle.asn1.BERTags;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.DLSequence;
@@ -35,10 +34,9 @@ public class ContentInfo
     extends ASN1Object
     implements CMSObjectIdentifiers
 {
-    private final ASN1ObjectIdentifier contentType;
-    private final ASN1Encodable        content;
-    private final boolean              isDefiniteLength;
-
+    private ASN1ObjectIdentifier contentType;
+    private ASN1Encodable        content;
+    private boolean isDefiniteLength;
     /**
      * Return an ContentInfo object from the given object.
      * <p>
@@ -71,7 +69,7 @@ public class ContentInfo
         ASN1TaggedObject obj,
         boolean explicit)
     {
-        return new ContentInfo(ASN1Sequence.getInstance(obj, explicit));
+        return getInstance(ASN1Sequence.getInstance(obj, explicit));
     }
 
     private ContentInfo(
@@ -81,11 +79,12 @@ public class ContentInfo
         {
             throw new IllegalArgumentException("Bad sequence size: " + seq.size());
         }
+
         contentType = (ASN1ObjectIdentifier)seq.getObjectAt(0);
 
         if (seq.size() > 1)
         {
-            ASN1TaggedObject tagged = ASN1TaggedObject.getInstance(seq.getObjectAt(1));
+            ASN1TaggedObject tagged = (ASN1TaggedObject)seq.getObjectAt(1);
             if (!tagged.isExplicit() || tagged.getTagNo() != 0)
             {
                 throw new IllegalArgumentException("Bad tag for 'content'");
@@ -163,7 +162,7 @@ public class ContentInfo
             }
             else
             {
-                v.add(new BERTaggedObject(true, 0, content));
+                v.add(new BERTaggedObject(0, content));
             }
         }
 

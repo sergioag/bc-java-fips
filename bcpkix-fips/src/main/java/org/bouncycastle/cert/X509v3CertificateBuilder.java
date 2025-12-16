@@ -5,7 +5,6 @@ import java.io.OutputStream;
 import java.math.BigInteger;
 import java.util.Date;
 import java.util.Enumeration;
-import java.util.Iterator;
 import java.util.Locale;
 
 import org.bouncycastle.asn1.ASN1Encodable;
@@ -25,7 +24,6 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.ExtensionsGenerator;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.asn1.x509.TBSCertificate;
 import org.bouncycastle.asn1.x509.Time;
 import org.bouncycastle.operator.ContentSigner;
 
@@ -35,8 +33,6 @@ import org.bouncycastle.operator.ContentSigner;
  */
 public class X509v3CertificateBuilder
 {
-    private static ASN1ObjectIdentifier deltaCertificateDescriptor = new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1");
-
     private V3TBSCertificateGenerator   tbsGen;
     private ExtensionsGenerator extGenerator;
 
@@ -384,17 +380,17 @@ public class X509v3CertificateBuilder
 
         if (!extGenerator.isEmpty())
         {
-            Extension deltaExtension = extGenerator.getExtension(new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1"));
+            Extension deltaExtension = extGenerator.getExtension(DeltaCertificateDescriptor.deltaCertificateDescriptor);
             if (deltaExtension != null)
             {
                 DeltaCertificateDescriptor descriptor = DeltaCertificateTool.trimDeltaCertificateDescriptor(
                     DeltaCertificateDescriptor.getInstance(deltaExtension.getParsedValue()),
-                    TBSCertificate.getInstance(tbsGen.generateTBSCertificate().toASN1Primitive()),
+                    org.bouncycastle.asn1.x509.TBSCertificate.getInstance(tbsGen.generateTBSCertificate().toASN1Primitive()),
                     extGenerator.generate());
 
                 try
                 {
-                    extGenerator.replaceExtension(deltaCertificateDescriptor, deltaExtension.isCritical(),
+                    extGenerator.replaceExtension(DeltaCertificateDescriptor.deltaCertificateDescriptor, deltaExtension.isCritical(),
                         descriptor);
                 }
                 catch (IOException e)
@@ -414,7 +410,7 @@ public class X509v3CertificateBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalArgumentException("cannot produce certificate signature", e);
+            throw new IllegalArgumentException("cannot produce certificate signature", e);
         }
     }
 
@@ -441,10 +437,10 @@ public class X509v3CertificateBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalStateException("cannot add altSignatureAlgorithm extension", e);
+            throw new IllegalStateException("cannot add altSignatureAlgorithm extension", e);
         }
 
-        Extension deltaExtension = extGenerator.getExtension(deltaCertificateDescriptor);
+        Extension deltaExtension = extGenerator.getExtension(DeltaCertificateDescriptor.deltaCertificateDescriptor);
         if (deltaExtension != null)
         {
             tbsGen.setSignature(sigAlgID);
@@ -454,21 +450,15 @@ public class X509v3CertificateBuilder
                 // the altSignatureValue is not present yet, but it must be in the deltaCertificate and
                 // it must be different (by definition!). We add a dummy one to trigger inclusion.
                 ExtensionsGenerator tmpExtGen = new ExtensionsGenerator();
-                Extensions exts = extGenerator.generate();
-                for (Enumeration en = exts.oids(); en.hasMoreElements();)
-                {
-                    ASN1ObjectIdentifier oid = (ASN1ObjectIdentifier)en.nextElement();
-                    Extension ext = exts.getExtension(oid);
-                    tmpExtGen.addExtension(oid, ext.isCritical(), ext.getParsedValue());
-                }
+                addExtensions(tmpExtGen, extGenerator.generate());
                 tmpExtGen.addExtension(Extension.altSignatureValue, false, DERNull.INSTANCE);
 
                 DeltaCertificateDescriptor descriptor = DeltaCertificateTool.trimDeltaCertificateDescriptor(
                     DeltaCertificateDescriptor.getInstance(deltaExtension.getParsedValue()),
-                    tbsGen.generateTBSCertificate(),
+                    org.bouncycastle.asn1.x509.TBSCertificate.getInstance(tbsGen.generateTBSCertificate().toASN1Primitive()),
                     tmpExtGen.generate());
 
-                extGenerator.replaceExtension(deltaCertificateDescriptor, deltaExtension.isCritical(),
+                extGenerator.replaceExtension(DeltaCertificateDescriptor.deltaCertificateDescriptor, deltaExtension.isCritical(),
                     descriptor);
             }
             catch (IOException e)
@@ -494,10 +484,20 @@ public class X509v3CertificateBuilder
         }
         catch (IOException e)
         {
-            throw Exceptions.illegalArgumentException("cannot produce certificate signature", e);
+            throw new IllegalArgumentException("cannot produce certificate signature", e);
         }
     }
 
+    private static void addExtensions(ExtensionsGenerator extGen, Extensions extensions)
+    {
+        ASN1ObjectIdentifier[] oids = extensions.getExtensionOIDs();
+        for (int i = 0; i != oids.length; i++)
+        {
+            ASN1ObjectIdentifier ident = oids[i];
+            Extension ext = extensions.getExtension(ident);
+            extGen.addExtension(ASN1ObjectIdentifier.getInstance(ident), ext.isCritical(), ext.getExtnValue().getOctets());
+        }
+    }
     private static byte[] generateSig(ContentSigner signer, ASN1Object tbsObj)
         throws IOException
     {

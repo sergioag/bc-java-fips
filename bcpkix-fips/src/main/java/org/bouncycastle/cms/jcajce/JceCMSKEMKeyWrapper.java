@@ -18,17 +18,20 @@ import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.cms.KEMKeyWrapper;
-import org.bouncycastle.jcajce.spec.KTSParameterSpec;
+import org.bouncycastle.pqc.jcajce.interfaces.MLKEMPublicKey;
+import org.bouncycastle.pqc.jcajce.spec.KTSParameterSpec;
+import org.bouncycastle.pqc.jcajce.spec.MLKEMParameterSpec;
+import org.bouncycastle.operator.DefaultKemEncapsulationLengthProvider;
 import org.bouncycastle.operator.GenericKey;
+import org.bouncycastle.operator.KemEncapsulationLengthProvider;
 import org.bouncycastle.operator.OperatorException;
-
 import org.bouncycastle.util.Arrays;
 import org.bouncycastle.util.Integers;
 
 class JceCMSKEMKeyWrapper
     extends KEMKeyWrapper
 {
-    //private final KemEncapsulationLengthProvider kemEncLenProvider = new DefaultKemEncapsulationLengthProvider();
+    private final KemEncapsulationLengthProvider kemEncLenProvider = new DefaultKemEncapsulationLengthProvider();
     private final AlgorithmIdentifier symWrapAlgorithm;
     private final int kekLength;
 
@@ -129,7 +132,7 @@ class JceCMSKEMKeyWrapper
                       
                 try
                 {
-                    KTSParameterSpec ktsSpec = new KTSParameterSpec.Builder(CMSUtils.getWrapAlgorithmName(symWrapAlgorithm.getAlgorithm()), kekLength * 8, oriInfoEnc).withKdfAlgorithm(kdfAlgorithm).build();
+                    org.bouncycastle.jcajce.spec.KTSParameterSpec ktsSpec = new org.bouncycastle.jcajce.spec.KTSParameterSpec.Builder(CMSUtils.getWrapAlgorithmName(symWrapAlgorithm.getAlgorithm()), kekLength * 8, oriInfoEnc).withKdfAlgorithm(kdfAlgorithm).build();
 
                     keyEncryptionCipher.init(Cipher.WRAP_MODE, publicKey, ktsSpec, random);
 
@@ -148,27 +151,26 @@ class JceCMSKEMKeyWrapper
             }
             else
             {
-//                Cipher keyEncryptionCipher = CMSUtils.createAsymmetricWrapper(helper, getAlgorithmIdentifier().getAlgorithm(), new HashMap());
-//
-//                try
-//                {
-//                    KTSParameterSpec ktsSpec = new KTSParameterSpec.Builder(CMSUtils.getWrapAlgorithmName(symWrapAlgorithm.getAlgorithm()), kekLength * 8, oriInfoEnc).withKdfAlgorithm(kdfAlgorithm).build();
-//
-//                    keyEncryptionCipher.init(Cipher.WRAP_MODE, publicKey, ktsSpec, random);
-//
-//                    byte[] encWithKey = keyEncryptionCipher.wrap(CMSUtils.getJceKey(encryptionKey));
-//
-//                    int encLength = getKemEncLength(publicKey);
-//
-//                    encapsulation = Arrays.copyOfRange(encWithKey, 0, encLength);
-//
-//                    return Arrays.copyOfRange(encWithKey, encLength, encWithKey.length);
-//                }
-//                catch (Exception e)
-//                {
-//                    throw new OperatorException("Unable to wrap contents key: " + e.getMessage(), e);
-//                }
-                throw new OperatorException("algorithm not supported");
+                Cipher keyEncryptionCipher = CMSUtils.createAsymmetricWrapper(helper, getAlgorithmIdentifier().getAlgorithm(), new HashMap());
+
+                try
+                {
+                    KTSParameterSpec ktsSpec = new KTSParameterSpec.Builder(CMSUtils.getWrapAlgorithmName(symWrapAlgorithm.getAlgorithm()), kekLength * 8, oriInfoEnc).withKdfAlgorithm(kdfAlgorithm).build();
+
+                    keyEncryptionCipher.init(Cipher.WRAP_MODE, publicKey, ktsSpec, random);
+
+                    byte[] encWithKey = keyEncryptionCipher.wrap(CMSUtils.getJceKey(encryptionKey));
+
+                    int encLength = getKemEncLength(publicKey);
+
+                    encapsulation = Arrays.copyOfRange(encWithKey, 0, encLength);
+
+                    return Arrays.copyOfRange(encWithKey, encLength, encWithKey.length);
+                }
+                catch (Exception e)
+                {
+                    throw new OperatorException("Unable to wrap contents key: " + e.getMessage(), e);
+                }
             }
         }
         catch (Exception e)
@@ -177,8 +179,8 @@ class JceCMSKEMKeyWrapper
         }
     }
 
-//    private int getKemEncLength(PublicKey key)
-//    {
-//        return kemEncLenProvider.getEncapsulationLength(SubjectPublicKeyInfo.getInstance(key.getEncoded()).getAlgorithm());
-//    }
+    private int getKemEncLength(PublicKey key)
+    {
+        return kemEncLenProvider.getEncapsulationLength(SubjectPublicKeyInfo.getInstance(key.getEncoded()).getAlgorithm());
+    }
 }

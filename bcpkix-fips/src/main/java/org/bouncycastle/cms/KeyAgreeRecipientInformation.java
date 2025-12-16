@@ -132,7 +132,7 @@ public class KeyAgreeRecipientInformation
     {
         SubjectPublicKeyInfo pubInfo = new SubjectPublicKeyInfo(
             recKeyAlgId,
-            originatorPublicKey.getPublicKey().getBytes());
+            originatorPublicKey.getPublicKeyData().getBytes());
 
         return pubInfo;
     }

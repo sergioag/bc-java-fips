@@ -36,107 +36,112 @@ class AESNativeCBC
     public void init(boolean forEncryption, CipherParameters params)
             throws IllegalArgumentException
     {
-        boolean oldEncrypting = this.encrypting;
-
-        this.encrypting = forEncryption;
-
-        if (params instanceof ParametersWithIV)
+        synchronized (this)
         {
-            ParametersWithIV ivParam = (ParametersWithIV) params;
-            byte[] iv = ivParam.getIV();
+            boolean oldEncrypting = this.encrypting;
 
-            if (iv.length != getBlockSize())
+            this.encrypting = forEncryption;
+
+            if (params instanceof ParametersWithIV)
             {
-                throw new IllegalArgumentException("initialisation vector must be the same length as block size");
-            }
+                ParametersWithIV ivParam = (ParametersWithIV) params;
+                byte[] iv = ivParam.getIV();
 
-            System.arraycopy(iv, 0, IV, 0, iv.length);
+                if (iv.length != getBlockSize())
+                {
+                    throw new IllegalArgumentException("initialisation vector must be the same length as block size");
+                }
 
-            reset();
+                System.arraycopy(iv, 0, IV, 0, iv.length);
 
-            // if null it's an IV changed only.
-            if (ivParam.getParameters() != null)
-            {
-                init((KeyParameter) ivParam.getParameters());
-                // cipher.init(encrypting, ivParam.getParameters());
+                reset();
+
+                // if null it's an IV changed only.
+                if (ivParam.getParameters() != null)
+                {
+                    init((KeyParameter) ivParam.getParameters());
+                    // cipher.init(encrypting, ivParam.getParameters());
+                }
+                else
+                {
+                    // The key parameter was null which inidicates that they
+                    // IV is being changed.
+
+                    if (oldEncrypting != encrypting)
+                    {
+                        throw new IllegalArgumentException("cannot change encrypting state without providing key");
+                    }
+
+                    if (referenceWrapper == null)
+                    {
+                        throw new IllegalStateException("IV change attempted but not previously initialized with a key");
+                    }
+
+                    // We need to use the old key because
+                    // the native layer requires a both key and iv each time.
+                    init(new KeyParameterImpl(referenceWrapper.oldKey));
+
+                }
             }
             else
             {
-                // The key parameter was null which inidicates that they
-                // IV is being changed.
+                reset();
 
-                if (oldEncrypting != encrypting)
+                // if it's null, key is to be reused.
+                if (params != null)
                 {
-                    throw new IllegalArgumentException("cannot change encrypting state without providing key");
+                    init((KeyParameter) params);
+                    // cipher.init(encrypting, params);
                 }
-
-                if (referenceWrapper == null)
+                else
                 {
-                    throw new IllegalStateException("IV change attempted but not previously initialized with a key");
+                    if (oldEncrypting != encrypting)
+                    {
+                        throw new IllegalArgumentException("cannot change encrypting state without providing key.");
+                    }
+
+                    if (referenceWrapper == null)
+                    {
+                        throw new IllegalStateException("IV change attempted but not previously initialized with a key");
+                    }
+
+                    // We need to use the old key because the
+                    // native layer requires a both key and iv each time.
+                    init(new KeyParameterImpl(referenceWrapper.oldKey));
+
                 }
-
-                // We need to use the old key because
-                // the native layer requires a both key and iv each time.
-                init(new KeyParameterImpl(referenceWrapper.oldKey));
-
             }
         }
-        else
-        {
-            reset();
-
-            // if it's null, key is to be reused.
-            if (params != null)
-            {
-                init((KeyParameter) params);
-                // cipher.init(encrypting, params);
-            }
-            else
-            {
-                if (oldEncrypting != encrypting)
-                {
-                    throw new IllegalArgumentException("cannot change encrypting state without providing key.");
-                }
-
-                if (referenceWrapper == null)
-                {
-                    throw new IllegalStateException("IV change attempted but not previously initialized with a key");
-                }
-
-                // We need to use the old key because the
-                // native layer requires a both key and iv each time.
-                init(new KeyParameterImpl(referenceWrapper.oldKey));
-
-            }
-        }
-
     }
 
     private void init(KeyParameter parameters)
     {
 
-        byte[] key = ((KeyParameter) parameters).getKey();
-
-
-        switch (key.length)
+        synchronized (this)
         {
-            case 16:
-            case 24:
-            case 32:
-                break;
-            default:
-                throw new IllegalArgumentException("key must be only 16,24,or 32 bytes long.");
+            byte[] key = ((KeyParameter) parameters).getKey();
+
+
+            switch (key.length)
+            {
+                case 16:
+                case 24:
+                case 32:
+                    break;
+                default:
+                    throw new IllegalArgumentException("key must be only 16,24,or 32 bytes long.");
+            }
+
+            referenceWrapper = new CBCRefWrapper(makeNative(key.length, encrypting), Arrays.clone(key));
+
+            if (referenceWrapper.getReference() == 0)
+            {
+                throw new IllegalStateException("Native CBC native instance returned a null pointer.");
+            }
+
+            init(referenceWrapper.getReference(), key, IV);
+            keySize = key.length * 8;
         }
-
-        referenceWrapper = new CBCRefWrapper(makeNative(key.length, encrypting), Arrays.clone(key));
-
-        if (referenceWrapper.getReference() == 0)
-        {
-            throw new IllegalStateException("Native CBC native instance returned a null pointer.");
-        }
-
-        init(referenceWrapper.getReference(), key, IV);
-        keySize = key.length * 8;
     }
 
 
@@ -157,25 +162,30 @@ class AESNativeCBC
     public int processBlock(byte[] in, int inOff, byte[] out, int outOff)
             throws DataLengthException, IllegalStateException
     {
-
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return process(referenceWrapper.getReference(), in, inOff, 1, out, outOff);
+            return process(referenceWrapper.getReference(), in, inOff, 1, out, outOff);
+        }
     }
 
     @Override
     public void reset()
     {
-        // skip over spurious resets that may occur before init is called.
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            return;
-        }
+            // skip over spurious resets that may occur before init is called.
+            if (referenceWrapper == null)
+            {
+                return;
+            }
 
-        reset(referenceWrapper.getReference());
+            reset(referenceWrapper.getReference());
+        }
 
     }
 
@@ -191,13 +201,15 @@ class AESNativeCBC
             throws DataLengthException, IllegalStateException
     {
 
-
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return process(referenceWrapper.getReference(), in, inOff, blockCount, out, outOff);
+            return process(referenceWrapper.getReference(), in, inOff, blockCount, out, outOff);
+        }
     }
 
     private static native int process(long ref, byte[] in, int inOff, int blockCount, byte[] out, int outOff);
@@ -286,6 +298,8 @@ class AESNativeCBC
                     cbcCipher.init(false, new ParametersWithIV(new KeyParameterImpl(key), iv));
 
                     cbcCipher.processBlocks(enc, 0, 2, buf, 0);
+
+                    cbcCipher.referenceWrapper = null; // Force internal clearing of cipher state
 
                     return Arrays.areEqual(data, buf);
                 }

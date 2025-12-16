@@ -14,7 +14,7 @@ import org.bouncycastle.asn1.cms.CMSORIforKEMOtherInfo;
 import org.bouncycastle.asn1.cms.KEMRecipientInfo;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
-import org.bouncycastle.jcajce.spec.KTSParameterSpec;
+import org.bouncycastle.pqc.jcajce.spec.KTSParameterSpec;
 import org.bouncycastle.operator.AsymmetricKeyUnwrapper;
 import org.bouncycastle.operator.GenericKey;
 import org.bouncycastle.operator.OperatorException;
@@ -104,7 +104,7 @@ class JceCMSKEMKeyUnwrapper
                 try
                 {
                     String wrapAlgorithmName = CMSUtils.getWrapAlgorithmName(symWrapAlgorithm.getAlgorithm());
-                    KTSParameterSpec ktsSpec = new KTSParameterSpec.Builder(wrapAlgorithmName, kekLength * 8, oriInfoEnc).withKdfAlgorithm(kemInfo.getKdf()).build();
+                    org.bouncycastle.jcajce.spec.KTSParameterSpec ktsSpec = new org.bouncycastle.jcajce.spec.KTSParameterSpec.Builder(wrapAlgorithmName, kekLength * 8, oriInfoEnc).withKdfAlgorithm(kemInfo.getKdf()).build();
 
                     keyEncryptionCipher.init(Cipher.UNWRAP_MODE, privateKey, ktsSpec);
 

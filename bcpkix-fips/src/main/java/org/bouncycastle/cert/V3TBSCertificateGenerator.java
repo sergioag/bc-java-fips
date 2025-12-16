@@ -12,7 +12,6 @@ import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.asn1.x509.TBSCertificate;
 import org.bouncycastle.asn1.x509.Time;
 
 /**
@@ -190,9 +189,9 @@ class V3TBSCertificateGenerator
             throw new IllegalStateException("not all mandatory fields set in V3 TBScertificate generator");
         }
 
-        return TBSCertificate.getInstance(new TBSCert(new ASN1Integer(2), serialNumber, signature, issuer,
+        return new TBSCertificate(new ASN1Integer(2), serialNumber, signature, issuer,
             validity != null ? validity : new Validity(startDate, endDate),
             subject != null ? subject : X500Name.getInstance(new DERSequence()), subjectPublicKeyInfo,
-            issuerUniqueID, subjectUniqueID, extensions).toASN1Primitive());
+            issuerUniqueID, subjectUniqueID, extensions);
     }
 }

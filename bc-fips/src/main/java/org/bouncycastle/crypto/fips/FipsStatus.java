@@ -3,18 +3,26 @@ package org.bouncycastle.crypto.fips;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.AccessController;
 import java.security.CodeSource;
 import java.security.PrivilegedAction;
+import java.util.Collections;
 import java.util.Enumeration;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarInputStream;
+import java.util.stream.Stream;
 
 import org.bouncycastle.LICENSE;
 import org.bouncycastle.crypto.CryptoServicesRegistrar;
@@ -115,7 +123,52 @@ public final class FipsStatus
 
         if (rscName.startsWith("jrt:/"))
         {
-            moveToErrorStatus(new FipsOperationError("Module checksum failed: unable to calculate"));
+            byte[][] hmacs = null;
+
+            try
+            {
+                FileSystem fs;
+                fs = FileSystems.newFileSystem(
+                    URI.create("jrt:/"),
+                    Collections.singletonMap("java.home", System.getProperty("java.home")));
+
+                try (Stream<Path> stream = Files.list(fs.getPath("/modules")))
+                {
+                    for (Iterator it = stream.iterator(); it.hasNext(); )
+                    {
+                        Path path = (Path)it.next();
+                        if (path.endsWith("/modules/org.bouncycastle.fips.core"))
+                        {
+                            try
+                            {
+                                hmacs = calculateModuleHMAC(Files.walk(path));
+                                break;
+                            }
+                            catch (Exception e)
+                            {
+                                statusException = e;
+                                moveToErrorStatus(new FipsOperationError("Module checksum failed: " + e.getMessage(), e));
+                            }
+                        }
+                    }
+                }
+
+                if (!Arrays.constantTimeAreEqual(hmacs[0], hmacs[1]))
+                {
+                    // -DM Hex.toHexString
+                    // -DM Hex.toHexString
+                    moveToErrorStatus(new FipsOperationError("Module checksum failed: expected [" + Hex.toHexString(hmacs[1]) + "] got [" + Hex.toHexString(hmacs[0]) + "]"));
+                }
+            }
+            catch (IOException e)
+            {
+                moveToErrorStatus(new FipsOperationError("Module checksum failed: unable to calculate: " + e.getMessage(), e));
+            }
+            // just in case we don't find what we expect...
+            if (hmacs == null)
+            {
+                moveToErrorStatus(new FipsOperationError("Module checksum failed: unable to calculate"));
+            }
         }
         else if (checkValidJarUrl(rscName))
         {
@@ -252,6 +305,33 @@ public final class FipsStatus
                 return calculateModuleHMAC(new JarInputStream(new URL(rscName).openStream()))[0];
             }
 
+            if (rscName.startsWith("jrt:"))
+            {
+                FileSystem fs;
+                fs = FileSystems.newFileSystem(
+                    URI.create("jrt:/"),
+                    Collections.singletonMap("java.home", System.getProperty("java.home")));
+
+                try (Stream<Path> stream = Files.list(fs.getPath("/modules")))
+                {
+                    for (Iterator it = stream.iterator(); it.hasNext(); )
+                    {
+                        Path path = (Path)it.next();
+                        if (path.endsWith("/modules/org.bouncycastle.fips.core"))
+                        {
+                            try
+                            {
+                                return calculateModuleHMAC(Files.walk(path))[0];
+                            }
+                            catch (Exception e)
+                            {
+                                statusException = e;
+                                moveToErrorStatus(new FipsOperationError("Module checksum failed: " + e.getMessage(), e));
+                            }
+                        }
+                    }
+                }
+            }
             return calculateModuleHMAC(new JarFile(rscName));
         }
         catch (Exception e)
@@ -260,26 +340,121 @@ public final class FipsStatus
         }
     }
 
-    private static boolean skipEntry(JarEntry jarEntry)
+    private static boolean skipName(String name)
     {
-        if (jarEntry.isDirectory() || jarEntry.getName().indexOf("module-info.class") > 0)
+        if (name.indexOf("module-info.class") >= 0)
         {
             return true;
         }
 
-        if (jarEntry.getName().startsWith("META-INF/"))
+        if (name.startsWith("META-INF/"))
         {
-            if (jarEntry.getName().contains("OSGI-INF/"))
+            if (name.contains("OSGI-INF/"))
             {
                 return true;
             }
-            if (jarEntry.getName().indexOf("versions/") < 0)
+            if (name.indexOf("versions/") < 0)
             {
                 return true;
             }
         }
 
+        if (name.contains("OSGI-INF/"))
+        {
+            return true;
+        }
+
         return false;
+    }
+
+    private static boolean skipEntry(JarEntry jarEntry)
+    {
+        if (jarEntry.isDirectory() || skipName(jarEntry.getName()))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static byte[][] calculateModuleHMAC(Stream<Path> jlinkStream)
+        throws Exception
+    {
+        HMac hMac = new HMac(new SHA256Digest());
+
+        hMac.init(new KeyParameterImpl(Strings.toByteArray(CryptoServicesRegistrar.MODULE_HMAC_KEY)));
+
+        // build an index to make sure we get things in the same order.
+        final Map<String, Path> index = new TreeMap<String, Path>();
+
+        jlinkStream.forEach(path ->
+            {
+                index.put(path.toString(), path);
+            }
+        );
+
+
+        byte[] checksum = null;
+        byte[] buf = new byte[8192];
+        for (Map.Entry<String, Path> entry : index.entrySet())
+        {
+            Path jlinkEntry = entry.getValue();
+
+            if (Files.isDirectory(jlinkEntry))
+            {
+                continue;
+            }
+
+            String fileName = jlinkEntry.toAbsolutePath().toString().substring("/modules/org.bouncycastle.fips.core/".length());
+            if (fileName.equals("BC-INF/HMAC.SHA256"))
+            {
+                InputStream inStr = Files.newInputStream(jlinkEntry.toAbsolutePath());
+                checksum = Hex.decode(Strings.fromByteArray(Streams.readAll(inStr)).trim());
+                inStr.close();
+
+                continue;
+            }
+
+            if (skipName(fileName))
+            {
+                continue;
+            }
+
+            Long length = (Long)Files.getAttribute(jlinkEntry, "size");
+            InputStream is = Files.newInputStream(jlinkEntry.toAbsolutePath());
+
+            // Read in each jar entry. A SecurityException will
+            // be thrown if a signature/digest check fails - if that happens
+            // we'll just return an empty checksum
+
+            // header information
+
+
+            byte[] encName = Strings.toUTF8ByteArray(fileName);
+            hMac.update((byte)0x5B);   // '['
+            hMac.update(encName, 0, encName.length);
+            hMac.update(Pack.longToBigEndian(length.longValue()), 0, 8);
+            hMac.update((byte)0x5D);    // ']'
+
+            // contents
+            int n;
+            while ((n = is.read(buf, 0, buf.length)) != -1)
+            {
+                hMac.update(buf, 0, n);
+            }
+            is.close();
+        }
+
+        hMac.update((byte)0x5B);   // '['
+        byte[] encName = Strings.toUTF8ByteArray("END");
+        hMac.update(encName, 0, encName.length);
+        hMac.update((byte)0x5D);    // ']'
+
+        byte[] hmacResult = new byte[hMac.getMacSize()];
+
+        hMac.doFinal(hmacResult, 0);
+
+        return new byte[][]{hmacResult, checksum};
     }
 
     private static byte[] calculateModuleHMAC(JarFile jarFile)

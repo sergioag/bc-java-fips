@@ -49,89 +49,90 @@ class AESNativeCFB
     public void init(boolean forEncryption, CipherParameters params)
             throws IllegalArgumentException
     {
-
-        boolean oldEncrypting = this.encrypting;
-
-        this.encrypting = forEncryption;
-
-        byte[] key = null;
-        byte[] iv = null;
-
-        if (params instanceof ParametersWithIV)
+        synchronized (this)
         {
-            ParametersWithIV ivParam = (ParametersWithIV) params;
-            iv = ivParam.getIV();
+            boolean oldEncrypting = this.encrypting;
 
-            if (iv.length > getBlockSize() || iv.length < 1)
+            this.encrypting = forEncryption;
+
+            byte[] key = null;
+            byte[] iv = null;
+
+            if (params instanceof ParametersWithIV)
             {
-                throw new IllegalArgumentException("initialisation vector must be between one and block size length");
-            }
+                ParametersWithIV ivParam = (ParametersWithIV) params;
+                iv = ivParam.getIV();
 
-            if (iv.length < getBlockSize())
-            {
-                byte[] newIv = new byte[getBlockSize()];
-                System.arraycopy(iv, 0, newIv, newIv.length - iv.length, iv.length);
-                iv = newIv;
-            }
+                if (iv.length > getBlockSize() || iv.length < 1)
+                {
+                    throw new IllegalArgumentException("initialisation vector must be between one and block size length");
+                }
 
-            oldIv = Arrays.clone(iv);
+                if (iv.length < getBlockSize())
+                {
+                    byte[] newIv = new byte[getBlockSize()];
+                    System.arraycopy(iv, 0, newIv, newIv.length - iv.length, iv.length);
+                    iv = newIv;
+                }
 
-            if (ivParam.getParameters() != null)
-            {
-                key = ((KeyParameter) ivParam.getParameters()).getKey();
-            }
+                oldIv = Arrays.clone(iv);
 
-            if (key != null)
-            {
-                oldEncrypting = encrypting; // Can change because key is supplied.
-                oldKey = Arrays.clone(key);
+                if (ivParam.getParameters() != null)
+                {
+                    key = ((KeyParameter) ivParam.getParameters()).getKey();
+                }
+
+                if (key != null)
+                {
+                    oldEncrypting = encrypting; // Can change because key is supplied.
+                    oldKey = Arrays.clone(key);
+                }
+                else
+                {
+                    // Use old key, it may be null but that is tested later.
+                    key = oldKey;
+                }
             }
             else
             {
-                // Use old key, it may be null but that is tested later.
-                key = oldKey;
-            }
-        }
-        else
-        {
-            //
-            // Change of key.
-            //
+                //
+                // Change of key.
+                //
 
-            if (params instanceof KeyParameter)
+                if (params instanceof KeyParameter)
+                {
+                    key = ((KeyParameter) params).getKey();
+                    oldKey = Arrays.clone(key);
+                    iv = oldIv;
+                }
+
+            }
+
+            if (key == null && oldEncrypting != encrypting)
             {
-                key = ((KeyParameter) params).getKey();
-                oldKey = Arrays.clone(key);
-                iv = oldIv;
+                throw new IllegalArgumentException("cannot change encrypting state without providing key.");
             }
 
+            if (iv == null)
+            {
+                throw new IllegalArgumentException("iv is null");
+            }
+
+
+            switch (key.length)
+            {
+                case 16:
+                case 24:
+                case 32:
+                    break;
+                default:
+                    throw new IllegalStateException("key must be only 16,24,or 32 bytes long.");
+            }
+
+
+            referenceWrapper = new CFBRefWrapper(makeNative(encrypting, key.length));
+            init(referenceWrapper.getReference(), key, iv);
         }
-
-        if (key == null && oldEncrypting != encrypting)
-        {
-            throw new IllegalArgumentException("cannot change encrypting state without providing key.");
-        }
-
-        if (iv == null)
-        {
-            throw new IllegalArgumentException("iv is null");
-        }
-
-
-        switch (key.length)
-        {
-            case 16:
-            case 24:
-            case 32:
-                break;
-            default:
-                throw new IllegalStateException("key must be only 16,24,or 32 bytes long.");
-        }
-
-
-        referenceWrapper = new CFBRefWrapper(makeNative(encrypting, key.length));
-        init(referenceWrapper.getReference(), key, iv);
-
     }
 
 
@@ -144,48 +145,31 @@ class AESNativeCFB
     @Override
     public byte returnByte(byte in)
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+            return processByte(referenceWrapper.getReference(), in);
         }
-        return processByte(referenceWrapper.getReference(), in);
     }
 
     @Override
     public int processBytes(byte[] in, int inOff, int len, byte[] out, int outOff)
             throws DataLengthException
     {
-//        if (inOff < 0)
-//        {
-//            throw new DataLengthException("inOff is negative");
-//        }
-//
-//        if (len < 0)
-//        {
-//            throw new DataLengthException("len is negative");
-//        }
-//
-//        if (outOff < 0)
-//        {
-//            throw new DataLengthException("outOff is negative");
-//        }
-//
-//        if (inOff + len > in.length)
-//        {
-//            throw new DataLengthException("input buffer too small");
-//        }
-//        if (outOff + len > out.length)
-//        {
-//            throw new OutputLengthException("output buffer too small");
-//        }
-
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
+
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
+
+
+            return processBytes(referenceWrapper.getReference(), in, inOff, len, out, outOff);
         }
-
-
-        return processBytes(referenceWrapper.getReference(), in, inOff, len, out, outOff);
     }
 
     @Override
@@ -199,25 +183,30 @@ class AESNativeCFB
     public int processBlock(byte[] in, int inOff, byte[] out, int outOff)
             throws DataLengthException, IllegalStateException
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return processBytes(referenceWrapper.getReference(), in, inOff, getBlockSize(), out, outOff);
+            return processBytes(referenceWrapper.getReference(), in, inOff, getBlockSize(), out, outOff);
+        }
     }
 
     @Override
     public void reset()
     {
-        // skip over spurious resets that may occur before init is called.
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            return;
+            // skip over spurious resets that may occur before init is called.
+            if (referenceWrapper == null)
+            {
+                return;
+            }
+
+            reset(referenceWrapper.getReference());
         }
-
-        reset(referenceWrapper.getReference());
-
     }
 
 
@@ -231,12 +220,15 @@ class AESNativeCFB
     public int processBlocks(byte[] in, int inOff, int blockCount, byte[] out, int outOff)
             throws DataLengthException, IllegalStateException
     {
-        if (referenceWrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("CFB engine not initialized");
-        }
+            if (referenceWrapper == null)
+            {
+                throw new IllegalStateException("CFB engine not initialized");
+            }
 
-        return processBytes(in, inOff, blockCount * getBlockSize(), out, outOff);
+            return processBytes(in, inOff, blockCount * getBlockSize(), out, outOff);
+        }
     }
 
 
@@ -325,6 +317,8 @@ class AESNativeCFB
                     cfbCipher.init(false, new ParametersWithIV(new KeyParameterImpl(key), iv));
 
                     cfbCipher.processBlocks(enc, 0, 2, buf, 0);
+
+                    cfbCipher.referenceWrapper = null;  // Force internal clearing of cipher state
 
                     return Arrays.areEqual(data, buf);
                 }

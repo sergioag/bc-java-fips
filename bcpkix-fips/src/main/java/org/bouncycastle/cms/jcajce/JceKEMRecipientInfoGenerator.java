@@ -1,14 +1,17 @@
 package org.bouncycastle.cms.jcajce;
 
+import java.security.KeyFactory;
 import java.security.Provider;
 import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
+import java.security.spec.X509EncodedKeySpec;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.cms.IssuerAndSerialNumber;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
+import org.bouncycastle.asn1.x509.TBSCertificate;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateHolder;
 import org.bouncycastle.cms.KEMRecipientInfoGenerator;
 
@@ -18,7 +21,7 @@ public class JceKEMRecipientInfoGenerator
     public JceKEMRecipientInfoGenerator(X509Certificate recipientCert, ASN1ObjectIdentifier symWrapAlgorithm)
         throws CertificateEncodingException
     {
-        super(new IssuerAndSerialNumber(new JcaX509CertificateHolder(recipientCert).toASN1Structure()), new JceCMSKEMKeyWrapper(recipientCert.getPublicKey(), symWrapAlgorithm));
+        super(new IssuerAndSerialNumber(new JcaX509CertificateHolder(recipientCert).toASN1Structure()), new JceCMSKEMKeyWrapper(getPublicKey(recipientCert), symWrapAlgorithm));
     }
 
     public JceKEMRecipientInfoGenerator(byte[] subjectKeyIdentifier, PublicKey publicKey, ASN1ObjectIdentifier symWrapAlgorithm)
@@ -72,5 +75,29 @@ public class JceKEMRecipientInfoGenerator
         ((JceCMSKEMKeyWrapper)this.wrapper).setAlgorithmMapping(algorithm, algorithmName);
 
         return this;
+    }
+
+    private static PublicKey getPublicKey(X509Certificate cert)
+    {
+        PublicKey pubKey = cert.getPublicKey();
+
+        // only happens for PQC certificates
+        if (pubKey == null)
+        {
+            try
+            {
+                TBSCertificate tbsCertificate = TBSCertificate.getInstance(cert.getTBSCertificate());
+
+                KeyFactory keyFact = KeyFactory.getInstance(tbsCertificate.getSubjectPublicKeyInfo().getAlgorithm().getAlgorithm().getId(), "BCPQC");
+
+                return keyFact.generatePublic(new X509EncodedKeySpec(tbsCertificate.getSubjectPublicKeyInfo().getEncoded()));
+            }
+            catch (Exception e)
+            {
+                throw new IllegalStateException("unable to process PQC key: " + e.getMessage(), e);
+            }
+        }
+
+        return pubKey;
     }
 }

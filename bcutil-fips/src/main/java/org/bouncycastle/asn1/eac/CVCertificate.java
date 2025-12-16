@@ -1,22 +1,17 @@
 package org.bouncycastle.asn1.eac;
 
+
 import java.io.IOException;
-import java.util.Enumeration;
 
 import org.bouncycastle.asn1.ASN1ApplicationSpecific;
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
-import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1ParsingException;
 import org.bouncycastle.asn1.ASN1Primitive;
-import org.bouncycastle.asn1.ASN1Sequence;
-import org.bouncycastle.asn1.ASN1TaggedObject;
-import org.bouncycastle.asn1.BERTags;
 import org.bouncycastle.asn1.DERApplicationSpecific;
 import org.bouncycastle.asn1.DEROctetString;
-import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.util.Arrays;
 
 /**
@@ -76,7 +71,6 @@ public class CVCertificate
                     throw new IOException("Invalid Object, not an Iso7816CertificateStructure");
                 }
             }
-            content.close();
         }
         else
         {
@@ -119,10 +113,10 @@ public class CVCertificate
     }
 
     /**
-     * Create an iso7816Certificate structure from a ASN1ApplicationSpecific.
+     * Create an iso7816Certificate structure from a ASN1TaggedObject.
      *
-     * @param appSpe the ASN1ApplicationSpecific object.
-     * @return the Iso7816CertificateStructure represented by the ASN1ApplicationSpecific object.
+     * @param appSpe the ASN1TaggedObject object.
+     * @return the Iso7816CertificateStructure represented by the ASN1TaggedObject object.
      * @throws IOException if there is a problem parsing the data.
      */
     private CVCertificate(ASN1ApplicationSpecific appSpe)

@@ -1067,7 +1067,7 @@ class ProvPKCS12
                 key = keyFact.generateSecret(new PBKDF2KeySpec(password, func.getSalt(), func.getIterationCount().intValue(), sizeProvider.getKeySize(encScheme) * 8, func.getPrf()));
             }
 
-            Cipher cipher = Cipher.getInstance(encScheme.getAlgorithm().getId());
+            Cipher cipher = Cipher.getInstance(encScheme.getAlgorithm().getId(), fipsProvider);
 
             ASN1Encodable encParams = encScheme.getParameters();
             AlgorithmParameterSpec params;

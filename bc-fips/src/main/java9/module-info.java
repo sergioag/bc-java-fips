@@ -6,11 +6,13 @@ module org.bouncycastle.fips.core
     exports org.bouncycastle.asn1;
     exports org.bouncycastle.asn1.anssi;
     exports org.bouncycastle.asn1.bc;
+    exports org.bouncycastle.asn1.cryptlib;
     exports org.bouncycastle.asn1.cryptopro;
     exports org.bouncycastle.asn1.edec;
     exports org.bouncycastle.asn1.gm;
     exports org.bouncycastle.asn1.gnu;
     exports org.bouncycastle.asn1.iana;
+    exports org.bouncycastle.asn1.isara;
     exports org.bouncycastle.asn1.iso;
     exports org.bouncycastle.asn1.kisa;
     exports org.bouncycastle.asn1.microsoft;

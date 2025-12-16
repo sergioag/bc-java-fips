@@ -36,9 +36,11 @@ import org.bouncycastle.asn1.x509.TBSCertificate;
  * }
  * </pre>
  */
-class DeltaCertificateDescriptor
+public class DeltaCertificateDescriptor
     extends ASN1Object
 {
+    public static final ASN1ObjectIdentifier deltaCertificateDescriptor = new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1");
+
     private final ASN1Integer serialNumber;
     private final AlgorithmIdentifier signature;
     private final X500Name issuer;
@@ -71,7 +73,7 @@ class DeltaCertificateDescriptor
      */
     public static DeltaCertificateDescriptor fromExtensions(Extensions extensions)
     {
-        return getInstance(Extensions.getExtensionParsedValue(extensions, new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1")));
+        return getInstance(Extensions.getExtensionParsedValue(extensions, deltaCertificateDescriptor));
     }
 
     private DeltaCertificateDescriptor(ASN1Sequence seq)
@@ -136,8 +138,8 @@ class DeltaCertificateDescriptor
     }
 
     public DeltaCertificateDescriptor(ASN1Integer serialNumber, AlgorithmIdentifier signature, X500Name issuer,
-        Validity validity, X500Name subject, SubjectPublicKeyInfo subjectPublicKeyInfo, Extensions extensions,
-        ASN1BitString signatureValue)
+                                      Validity validity, X500Name subject, SubjectPublicKeyInfo subjectPublicKeyInfo, Extensions extensions,
+                                      ASN1BitString signatureValue)
     {
         if (serialNumber == null)
         {
@@ -177,15 +179,9 @@ class DeltaCertificateDescriptor
         return issuer;
     }
 
-    /** @deprecated Use getValidityObject instead. */
     public ASN1Sequence getValidity()
     {
         return (ASN1Sequence)validity.toASN1Primitive();
-    }
-
-    public Validity getValidityObject()
-    {
-        return validity;
     }
 
     public X500Name getSubject()
@@ -208,15 +204,9 @@ class DeltaCertificateDescriptor
         return signatureValue;
     }
 
-    /** @deprecated Use DeltaCertificateTool#trimDeltaCertificateDescriptor instead. */
-    public DeltaCertificateDescriptor trimTo(TBSCertificate baseTbsCertificate, Extensions tbsExtensions)
-    {
-        return trimDeltaCertificateDescriptor(this, baseTbsCertificate, tbsExtensions);
-    }
-
     // NB: This can replace DeltaCertificateTool#trimDeltaCertificateDescriptor once 'trimTo' is removed
-    private static DeltaCertificateDescriptor trimDeltaCertificateDescriptor(DeltaCertificateDescriptor descriptor,
-        TBSCertificate tbsCertificate, Extensions tbsExtensions)
+    public static DeltaCertificateDescriptor trimDeltaCertificateDescriptor(DeltaCertificateDescriptor descriptor,
+                                                                             org.bouncycastle.asn1.x509.TBSCertificate tbsCertificate, Extensions tbsExtensions)
     {
         ASN1Integer serialNumber = descriptor.getSerialNumber();
 
@@ -232,7 +222,7 @@ class DeltaCertificateDescriptor
             issuer = null;
         }
 
-        Validity validity = descriptor.getValidityObject();
+        Validity validity = Validity.getInstance(descriptor.getValidity());
         if (validity != null && validity.equals(new Validity(tbsCertificate.getStartDate(), tbsCertificate.getEndDate())))
         {
             validity = null;
@@ -266,7 +256,7 @@ class DeltaCertificateDescriptor
             for (Enumeration extEn = tbsExtensions.oids(); extEn.hasMoreElements();)
             {
                 ASN1ObjectIdentifier oid = (ASN1ObjectIdentifier)extEn.nextElement();
-                if (new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.1").equals(oid))
+                if (deltaCertificateDescriptor.equals(oid))
                 {
                     continue;
                 }

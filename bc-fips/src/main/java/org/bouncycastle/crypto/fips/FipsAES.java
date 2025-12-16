@@ -1602,6 +1602,8 @@ public final class FipsAES
 
                         aesEngine.processBlock(tmp, 0, tmp, 0);
 
+                        aesEngine.wrapper = null; // Force internal clearing of cipher state
+
                         if (!Arrays.areEqual(input, tmp))
                         {
                             fail("Failed self test on decryption");

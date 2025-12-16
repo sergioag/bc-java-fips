@@ -3,6 +3,7 @@ module org.bouncycastle.fips.pkix
     requires java.logging;
     requires java.naming;
     requires org.bouncycastle.fips.core;
+    requires static org.bouncycastle.fips.bcpqc;
     requires transitive org.bouncycastle.fips.util;
 
     exports org.bouncycastle.cert;

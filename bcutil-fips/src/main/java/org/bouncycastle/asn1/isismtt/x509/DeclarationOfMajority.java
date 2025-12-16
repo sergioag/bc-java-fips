@@ -1,8 +1,11 @@
+/***************************************************************/
+/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
+/***************************************************************/
 package org.bouncycastle.asn1.isismtt.x509;
 
 import org.bouncycastle.asn1.ASN1Boolean;
 import org.bouncycastle.asn1.ASN1Choice;
-import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1GeneralizedTime;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.ASN1Object;
@@ -62,8 +65,12 @@ public class DeclarationOfMajority
         }
         else
         {
-            declaration = new DERTaggedObject(false, 1,
-                new DERSequence(new ASN1Encodable[] {ASN1Boolean.FALSE, new DERPrintableString(country, true)}));
+            ASN1EncodableVector v = new ASN1EncodableVector();
+
+            v.add(ASN1Boolean.FALSE);
+            v.add(new DERPrintableString(country, true));
+
+            declaration = new DERTaggedObject(false, 1, new DERSequence(v));
         }
     }
 
@@ -81,7 +88,7 @@ public class DeclarationOfMajority
 
         if (obj instanceof ASN1TaggedObject)
         {
-            return new DeclarationOfMajority(ASN1TaggedObject.getInstance(obj));
+            return new DeclarationOfMajority((ASN1TaggedObject)obj);
         }
 
         throw new IllegalArgumentException("illegal object in getInstance: "

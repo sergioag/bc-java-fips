@@ -2,7 +2,7 @@ package org.bouncycastle.asn1.icao;
 
 import java.util.Enumeration;
 
-import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1OctetString;
@@ -88,6 +88,10 @@ public class DataGroupHash
     
     public ASN1Primitive toASN1Primitive()
     {
-        return new DERSequence(new ASN1Encodable[] {dataGroupNumber, dataGroupHashValue});
+        ASN1EncodableVector seq = new ASN1EncodableVector(2);
+        seq.add(dataGroupNumber);
+        seq.add(dataGroupHashValue);  
+
+        return new DERSequence(seq);
     }
 }

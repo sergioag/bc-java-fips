@@ -9,6 +9,7 @@ import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
+import org.bouncycastle.cert.DeltaCertificateDescriptor;
 
 /**
  * The delta certificate request attribute defined in: https://datatracker.ietf.org/doc/draft-bonnell-lamps-chameleon-certs/
@@ -33,7 +34,7 @@ public class DeltaCertificateRequestAttributeValue
         {
             return (DeltaCertificateRequestAttributeValue)o;
         }
-        
+
         if (o != null)
         {
             new DeltaCertificateRequestAttributeValue(ASN1Sequence.getInstance(o));

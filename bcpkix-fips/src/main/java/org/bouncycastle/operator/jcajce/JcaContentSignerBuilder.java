@@ -12,23 +12,28 @@ import java.security.SignatureException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Encoding;
 import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.DERBitString;
 import org.bouncycastle.asn1.DERNull;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.pkcs.RSASSAPSSparams;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
+import org.bouncycastle.crypto.general.LMS;
 import org.bouncycastle.jcajce.CompositePrivateKey;
 import org.bouncycastle.jcajce.io.OutputStreamFactory;
 import org.bouncycastle.jcajce.util.DefaultJcaJceHelper;
@@ -41,7 +46,6 @@ import org.bouncycastle.operator.DigestAlgorithmIdentifierFinder;
 import org.bouncycastle.operator.ExtendedContentSigner;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.RuntimeOperatorException;
-import org.bouncycastle.operator.SignatureAlgorithmIdentifierFinder;
 import org.bouncycastle.util.Pack;
 import org.bouncycastle.util.Strings;
 import org.bouncycastle.util.io.TeeOutputStream;
@@ -64,6 +68,35 @@ public class JcaContentSignerBuilder
         isAlgIdFromPrivate.add("HASH-ML-DSA");
         isAlgIdFromPrivate.add("HASH-SLH-DSA");
     }
+
+    private static Map<Object, ASN1ObjectIdentifier> lmsSigOids = new HashMap<Object, ASN1ObjectIdentifier>()
+    {
+        {
+            put(0x05, NISTObjectIdentifiers.id_sha256);
+            put(0x06, NISTObjectIdentifiers.id_sha256);
+            put(0x07, NISTObjectIdentifiers.id_sha256);
+            put(0x08, NISTObjectIdentifiers.id_sha256);
+            put(0x09, NISTObjectIdentifiers.id_sha256);
+
+            put(0x0a, NISTObjectIdentifiers.id_sha256);
+            put(0x0b, NISTObjectIdentifiers.id_sha256);
+            put(0x0c, NISTObjectIdentifiers.id_sha256);
+            put(0x0d, NISTObjectIdentifiers.id_sha256);
+            put(0x0e, NISTObjectIdentifiers.id_sha256);
+
+            put(0x0f, NISTObjectIdentifiers.id_shake256_len);
+            put(0x10, NISTObjectIdentifiers.id_shake256_len);
+            put(0x11, NISTObjectIdentifiers.id_shake256_len);
+            put(0x12, NISTObjectIdentifiers.id_shake256_len);
+            put(0x13, NISTObjectIdentifiers.id_shake256_len);
+
+            put(0x14, NISTObjectIdentifiers.id_shake256_len);
+            put(0x15, NISTObjectIdentifiers.id_shake256_len);
+            put(0x16, NISTObjectIdentifiers.id_shake256_len);
+            put(0x17, NISTObjectIdentifiers.id_shake256_len);
+            put(0x18, NISTObjectIdentifiers.id_shake256_len);
+        }
+    };
 
     private final String signatureAlgorithm;
     private final AlgorithmIdentifier signatureDigestAlgorithm;
@@ -93,15 +126,14 @@ public class JcaContentSignerBuilder
         byte[] encoded = publicKey.getEncoded();
         SubjectPublicKeyInfo subInfo = SubjectPublicKeyInfo.getInstance(encoded);
 
-//        if (subInfo.getAlgorithm().getAlgorithm().equals(PKCSObjectIdentifiers.id_alg_hss_lms_hashsig))
-//        {
-//            byte[] keyData = subInfo.getPublicKeyData().getOctets();
-//
-//            int type = Pack.bigEndianToInt(keyData, 4);
-//            LMSigParameters sigParams = LMSigParameters.getParametersForType(type);
-//
-//            return new AlgorithmIdentifier(sigParams.getDigestOID());
-//        }
+        if (subInfo.getAlgorithm().getAlgorithm().equals(PKCSObjectIdentifiers.id_alg_hss_lms_hashsig))
+        {
+            byte[] keyData = subInfo.getPublicKeyData().getOctets();
+
+            int type = Pack.bigEndianToInt(keyData, 4);
+
+            return new AlgorithmIdentifier(lmsSigOids.get(type));
+        }
 
         return null;
     }
@@ -198,11 +230,11 @@ public class JcaContentSignerBuilder
         throws OperatorCreationException
     {
         //Use this legacy method only for composite private keys (they have that identifier)
-//        if (privateKey instanceof CompositePrivateKey && ((CompositePrivateKey)privateKey).getAlgorithmIdentifier().equals(MiscObjectIdentifiers.id_composite_key))
+//        if (privateKey instanceof CompositePrivateKey && ((CompositePrivateKey)privateKey).getAlgorithmIdentifier().getAlgorithm().equals(MiscObjectIdentifiers.id_composite_key))
 //        {
 //            return buildComposite((CompositePrivateKey)privateKey);
 //        }
-//
+        
         try
         {
             if (sigAlgSpec == null)
@@ -305,80 +337,80 @@ public class JcaContentSignerBuilder
         }
     }
 
-//    private ContentSigner buildComposite(CompositePrivateKey privateKey)
-//        throws OperatorCreationException
-//    {
-//        try
-//        {
-//            List<PrivateKey> privateKeys = privateKey.getPrivateKeys();
-//            final ASN1Sequence sigAlgIds = ASN1Sequence.getInstance(sigAlgId.getParameters());
-//            final Signature[] sigs = new Signature[sigAlgIds.size()];
-//
-//            for (int i = 0; i != sigAlgIds.size(); i++)
-//            {
-//                sigs[i] = helper.createSignature(AlgorithmIdentifier.getInstance(sigAlgIds.getObjectAt(i)));
-//
-//                if (random != null)
-//                {
-//                    sigs[i].initSign(privateKeys.get(i), random);
-//                }
-//                else
-//                {
-//                    sigs[i].initSign(privateKeys.get(i));
-//                }
-//            }
-//
-//            OutputStream sStream = OutputStreamFactory.createStream(sigs[0]);
-//            for (int i = 1; i != sigs.length; i++)
-//            {
-//                sStream = new TeeOutputStream(sStream, OutputStreamFactory.createStream(sigs[i]));
-//            }
-//
-//            final OutputStream sigStream = sStream;
-//
-//            return new ContentSigner()
-//            {
-//                OutputStream stream = sigStream;
-//
-//                public AlgorithmIdentifier getAlgorithmIdentifier()
-//                {
-//                    return sigAlgId;
-//                }
-//
-//                public OutputStream getOutputStream()
-//                {
-//                    return stream;
-//                }
-//
-//                public byte[] getSignature()
-//                {
-//                    try
-//                    {
-//                        ASN1EncodableVector sigV = new ASN1EncodableVector();
-//
-//                        for (int i = 0; i != sigs.length; i++)
-//                        {
-//                            sigV.add(new DERBitString(sigs[i].sign()));
-//                        }
-//
-//                        return new DERSequence(sigV).getEncoded(ASN1Encoding.DER);
-//                    }
-//                    catch (IOException e)
-//                    {
-//                        throw new RuntimeOperatorException("exception encoding signature: " + e.getMessage(), e);
-//                    }
-//                    catch (SignatureException e)
-//                    {
-//                        throw new RuntimeOperatorException("exception obtaining signature: " + e.getMessage(), e);
-//                    }
-//                }
-//            };
-//        }
-//        catch (GeneralSecurityException e)
-//        {
-//            throw new OperatorCreationException("cannot create signer: " + e.getMessage(), e);
-//        }
-//    }
+    private ContentSigner buildComposite(CompositePrivateKey privateKey)
+        throws OperatorCreationException
+    {
+        try
+        {
+            List<PrivateKey> privateKeys = privateKey.getPrivateKeys();
+            final ASN1Sequence sigAlgIds = ASN1Sequence.getInstance(sigAlgId.getParameters());
+            final Signature[] sigs = new Signature[sigAlgIds.size()];
+
+            for (int i = 0; i != sigAlgIds.size(); i++)
+            {
+                sigs[i] = helper.createSignature(AlgorithmIdentifier.getInstance(sigAlgIds.getObjectAt(i)));
+
+                if (random != null)
+                {
+                    sigs[i].initSign(privateKeys.get(i), random);
+                }
+                else
+                {
+                    sigs[i].initSign(privateKeys.get(i));
+                }
+            }
+
+            OutputStream sStream = OutputStreamFactory.createStream(sigs[0]);
+            for (int i = 1; i != sigs.length; i++)
+            {
+                sStream = new TeeOutputStream(sStream, OutputStreamFactory.createStream(sigs[i]));
+            }
+
+            final OutputStream sigStream = sStream;
+
+            return new ContentSigner()
+            {
+                OutputStream stream = sigStream;
+
+                public AlgorithmIdentifier getAlgorithmIdentifier()
+                {
+                    return sigAlgId;
+                }
+
+                public OutputStream getOutputStream()
+                {
+                    return stream;
+                }
+
+                public byte[] getSignature()
+                {
+                    try
+                    {
+                        ASN1EncodableVector sigV = new ASN1EncodableVector();
+
+                        for (int i = 0; i != sigs.length; i++)
+                        {
+                            sigV.add(new DERBitString(sigs[i].sign()));
+                        }
+
+                        return new DERSequence(sigV).getEncoded(ASN1Encoding.DER);
+                    }
+                    catch (IOException e)
+                    {
+                        throw new RuntimeOperatorException("exception encoding signature: " + e.getMessage(), e);
+                    }
+                    catch (SignatureException e)
+                    {
+                        throw new RuntimeOperatorException("exception obtaining signature: " + e.getMessage(), e);
+                    }
+                }
+            };
+        }
+        catch (GeneralSecurityException e)
+        {
+            throw new OperatorCreationException("cannot create signer: " + e.getMessage(), e);
+        }
+    }
 
     private static RSASSAPSSparams createPSSParams(PSSParameterSpec pssSpec)
     {

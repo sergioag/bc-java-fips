@@ -1,6 +1,3 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.eac;
 
 import java.util.Enumeration;
@@ -70,7 +67,7 @@ public class Flags
 
         String mSeparator;
         boolean First = true;
-        StringBuffer b = new StringBuffer();
+        StringBuilder b = new StringBuilder();
 
         public StringJoiner(String separator)
         {

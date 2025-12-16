@@ -22,30 +22,33 @@ class AESNativeEngine
     public void init(boolean forEncryption, CipherParameters params)
         throws IllegalArgumentException
     {
-        if (params instanceof KeyParameter)
+        synchronized (this)
         {
-            byte[] key = ((KeyParameter)params).getKey();
-
-            switch (key.length)
+            if (params instanceof KeyParameter)
             {
-            case 16:
-            case 24:
-            case 32:
-                wrapper = new ECBNativeRef(makeNative(key.length, forEncryption));
-                keyLen = key.length * 8;
-                break;
+                byte[] key = ((KeyParameter) params).getKey();
 
-            default:
-                throw new IllegalArgumentException("key must be 16, 24 or 32 bytes");
+                switch (key.length)
+                {
+                    case 16:
+                    case 24:
+                    case 32:
+                        wrapper = new ECBNativeRef(makeNative(key.length, forEncryption));
+                        keyLen = key.length * 8;
+                        break;
+
+                    default:
+                        throw new IllegalArgumentException("key must be 16, 24 or 32 bytes");
+                }
+
+                init(wrapper.getReference(), key);
+
+                return;
             }
 
-            init(wrapper.getReference(), key);
 
-            return;
+            throw new IllegalArgumentException("invalid parameter passed to AES init - " + params.getClass().getName());
         }
-
-
-        throw new IllegalArgumentException("invalid parameter passed to AES init - " + params.getClass().getName());
     }
 
     @Override
@@ -64,12 +67,15 @@ class AESNativeEngine
     public int processBlock(byte[] in, int inOff, byte[] out, int outOff)
         throws DataLengthException, IllegalStateException
     {
-        if (wrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (wrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return process(wrapper.getReference(), in, inOff, 1, out, outOff);
+            return process(wrapper.getReference(), in, inOff, 1, out, outOff);
+        }
     }
 
     @Override
@@ -83,23 +89,29 @@ class AESNativeEngine
     public int processBlocks(byte[] in, int inOff, int blockCount, byte[] out, int outOff)
         throws DataLengthException, IllegalStateException
     {
-        if (wrapper == null)
+        synchronized (this)
         {
-            throw new IllegalStateException("not initialized");
-        }
+            if (wrapper == null)
+            {
+                throw new IllegalStateException("not initialized");
+            }
 
-        return process(wrapper.getReference(), in, inOff, blockCount, out, outOff);
+            return process(wrapper.getReference(), in, inOff, blockCount, out, outOff);
+        }
     }
 
     @Override
     public void reset()
     {
-        // skip over spurious resets that may occur before init is called.
-        if (wrapper == null)
+        synchronized (this)
         {
-            return;
+            // skip over spurious resets that may occur before init is called.
+            if (wrapper == null)
+            {
+                return;
+            }
+            reset(wrapper.getReference());
         }
-        reset(wrapper.getReference());
     }
 
 

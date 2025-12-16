@@ -26,7 +26,7 @@ public interface CMSObjectIdentifiers
     ASN1ObjectIdentifier    authEnvelopedData = PKCSObjectIdentifiers.id_ct_authEnvelopedData;
     /** PKCS#9: 1.2.840.113549.1.9.16.1.31 -- smime ct timestampedData*/
     ASN1ObjectIdentifier    timestampedData = PKCSObjectIdentifiers.id_ct_timestampedData;
-    ASN1ObjectIdentifier    zlibCompress = PKCSObjectIdentifiers.id_alg_zlibCompress;
+    ASN1ObjectIdentifier    zlibCompress = PKCSObjectIdentifiers.id_smime.branch("3").branch("8");
 
     /**
      * The other Revocation Info arc

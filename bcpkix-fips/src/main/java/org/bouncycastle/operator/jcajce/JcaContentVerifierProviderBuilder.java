@@ -11,6 +11,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.List;
 
+import org.bouncycastle.asn1.ASN1BitString;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.DERBitString;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
@@ -143,36 +144,38 @@ public class JcaContentVerifierProviderBuilder
                     return createCompositeVerifier(algorithm, publicKey);
                 }
 
-                if (publicKey instanceof CompositePublicKey)
-                {
-                    List<PublicKey> keys = ((CompositePublicKey)publicKey).getPublicKeys();
-
-                    for (int i = 0; i != keys.size(); i++)
-                    {
-                        try
-                        {
-                            Signature sig = createSignature(algorithm, (PublicKey)keys.get(i));
-
-                            Signature rawSig = createRawSig(algorithm, (PublicKey)keys.get(i));
-
-                            if (rawSig != null)
-                            {
-                                return new RawSigVerifier(algorithm, sig, rawSig);
-                            }
-                            else
-                            {
-                                return new SigVerifier(algorithm, sig);
-                            }
-                        }
-                        catch (OperatorCreationException e)
-                        {
-                            // skip incorrect keys
-                        }
-                    }
-
-                    throw new OperatorCreationException("no matching algorithm found for key");
-                }
-                else
+                //Use this legacy method only for composite public keys (they have that identifier)
+//                if (publicKey instanceof CompositePublicKey
+//                    && ((CompositePublicKey)publicKey).getAlgorithmIdentifier().getAlgorithm().equals(MiscObjectIdentifiers.id_composite_key))
+//                {
+//                    List<PublicKey> keys = ((CompositePublicKey)publicKey).getPublicKeys();
+//
+//                    for (int i = 0; i != keys.size(); i++)
+//                    {
+//                        try
+//                        {
+//                            Signature sig = createSignature(algorithm, (PublicKey)keys.get(i));
+//
+//                            Signature rawSig = createRawSig(algorithm, (PublicKey)keys.get(i));
+//
+//                            if (rawSig != null)
+//                            {
+//                                return new RawSigVerifier(algorithm, sig, rawSig);
+//                            }
+//                            else
+//                            {
+//                                return new SigVerifier(algorithm, sig);
+//                            }
+//                        }
+//                        catch (OperatorCreationException e)
+//                        {
+//                            // skip incorrect keys
+//                        }
+//                    }
+//
+//                    throw new OperatorCreationException("no matching algorithm found for key");
+//                }
+//                else
                 {
                     Signature sig = createSignature(algorithm, publicKey);
 
@@ -433,7 +436,7 @@ public class JcaContentVerifierProviderBuilder
                 {
                     if (sigs[i] != null)
                     {
-                        if (!sigs[i].verify(DERBitString.getInstance(sigSeq.getObjectAt(i)).getBytes()))
+                        if (!sigs[i].verify(DERBitString.getInstance(sigSeq.getObjectAt(i)).getOctets()))
                         {
                             failed = true;
                         }

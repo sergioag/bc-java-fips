@@ -3,18 +3,18 @@
 /***************************************************************/
 package org.bouncycastle.asn1.cms;
 
+import org.bouncycastle.asn1.ASN1BitString;
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.ASN1TaggedObject;
-import org.bouncycastle.asn1.ASN1BitString;
 import org.bouncycastle.asn1.DERBitString;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 
 /**
- * <a href="http://tools.ietf.org/html/rfc5652#section-6.2.2">RFC 5652</a>:
+ * <a href="https://tools.ietf.org/html/rfc5652#section-6.2.2">RFC 5652</a>:
  * Content encryption key delivery mechanisms.
  * <p>
  * <pre>
@@ -28,14 +28,22 @@ public class OriginatorPublicKey
     extends ASN1Object
 {
     private AlgorithmIdentifier algorithm;
-    private DERBitString        publicKey;
-    
+    private ASN1BitString publicKey;
+
     public OriginatorPublicKey(
         AlgorithmIdentifier algorithm,
         byte[]              publicKey)
     {
         this.algorithm = algorithm;
         this.publicKey = new DERBitString(publicKey);
+    }
+
+    public OriginatorPublicKey(
+        AlgorithmIdentifier algorithm,
+        ASN1BitString publicKey)
+    {
+        this.algorithm = algorithm;
+        this.publicKey = publicKey;
     }
 
     private OriginatorPublicKey(
@@ -58,7 +66,7 @@ public class OriginatorPublicKey
         ASN1TaggedObject    obj,
         boolean             explicit)
     {
-        return getInstance(ASN1Sequence.getInstance(obj, explicit));
+        return new OriginatorPublicKey(ASN1Sequence.getInstance(obj, explicit));
     }
     
     /**
@@ -95,9 +103,12 @@ public class OriginatorPublicKey
         return algorithm;
     }
 
+    /**
+     * @deprecated Use {@link #getPublicKeyData()} instead.
+     */
     public DERBitString getPublicKey()
     {
-        return publicKey;
+        return (DERBitString)publicKey;
     }
 
     public ASN1BitString getPublicKeyData()
