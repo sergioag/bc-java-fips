@@ -5,17 +5,14 @@ import java.io.IOException;
 public class OperatorStreamException
     extends IOException
 {
-    private Throwable cause;
+    private static final long serialVersionUID = 1L;
 
     public OperatorStreamException(String msg, Throwable cause)
     {
         super(msg);
-
-        this.cause = cause;
-    }
-
-    public Throwable getCause()
-    {
-        return cause; 
+        if (cause != null)
+        {
+            initCause(cause);
+        }
     }
 }

@@ -47,4 +47,8 @@ module org.bouncycastle.fips.pkix
     exports org.bouncycastle.pkix.util;
     exports org.bouncycastle.pkix.util.filter;
     exports org.bouncycastle.tsp.cms;
+    exports org.bouncycastle.tsp.ers;
+    exports org.bouncycastle.its;
+    exports org.bouncycastle.its.jcajce;
+    exports org.bouncycastle.its.operator;
 }

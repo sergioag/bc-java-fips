@@ -87,6 +87,10 @@ public class PKCS12SafeBag
 
             return new X509CRLHolder(CertificateList.getInstance(ASN1OctetString.getInstance(crlBag.getCrlValue()).getOctets()));
         }
+        if (getType().equals(PKCSObjectIdentifiers.secretBag))
+        {
+            return new PKCS12SecretBag(SecretBag.getInstance(safeBag.getBagValue()));
+        }
 
         return safeBag.getBagValue();
     }

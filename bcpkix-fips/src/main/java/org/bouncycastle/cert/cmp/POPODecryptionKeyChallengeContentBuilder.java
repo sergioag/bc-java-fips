@@ -66,7 +66,7 @@ public class POPODecryptionKeyChallengeContentBuilder
 
             encryptedChallenge = edGen.generate(
                 new CMSProcessableByteArray(new Challenge.Rand(A, recipient).getEncoded()),
-                new JceCMSContentEncryptorBuilder(challengeEncAlg).setProvider("BC").build());
+                new JceCMSContentEncryptorBuilder(challengeEncAlg).setProvider("BCFIPS").build());
         }
         catch (Exception e)
         {

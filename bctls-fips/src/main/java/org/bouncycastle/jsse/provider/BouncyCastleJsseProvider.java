@@ -31,8 +31,8 @@ public class BouncyCastleJsseProvider
 
     private static final String JSSE_CONFIG_PROPERTY = "org.bouncycastle.jsse.config";
 
-    private static final double PROVIDER_VERSION = 2.0123;
-    private static final String PROVIDER_INFO = "Bouncy Castle JSSE Provider Version 2.1.23";
+    private static final double PROVIDER_VERSION = 2.0124;
+    private static final String PROVIDER_INFO = "Bouncy Castle JSSE Provider Version 2.1.24";
 
     private final Map<String, BcJsseService> serviceMap = new ConcurrentHashMap<String, BcJsseService>();
     private final Map<String, EngineCreator> creatorMap = new HashMap<String, EngineCreator>();

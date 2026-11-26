@@ -8,14 +8,18 @@ import org.bouncycastle.asn1.DERTaggedObject;
 import org.bouncycastle.asn1.pkcs.Attribute;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
+import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 
 public class DeltaCertificateRequestAttributeValueBuilder
 {
+    static final ASN1ObjectIdentifier deltaCertificateRequest = new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.2");
+
     private final SubjectPublicKeyInfo subjectPublicKey;
 
     private AlgorithmIdentifier signatureAlgorithm;
     private X500Name subject;
+    private Extensions extensions;
 
     public DeltaCertificateRequestAttributeValueBuilder(SubjectPublicKeyInfo subjectPublicKey)
     {
@@ -36,6 +40,13 @@ public class DeltaCertificateRequestAttributeValueBuilder
        return this;
     }
 
+    public DeltaCertificateRequestAttributeValueBuilder setExtensions(Extensions extensions)
+    {
+       this.extensions = extensions;
+
+       return this;
+    }
+
     public DeltaCertificateRequestAttributeValue build()
     {
         ASN1EncodableVector v = new ASN1EncodableVector();
@@ -45,13 +56,16 @@ public class DeltaCertificateRequestAttributeValueBuilder
             v.add(new DERTaggedObject(true, 0, subject));
         }
         v.add(subjectPublicKey);
+        if (extensions != null)
+        {
+            v.add(new DERTaggedObject(true, 1, extensions));
+        }
         if (signatureAlgorithm != null)
         {
             v.add(new DERTaggedObject(true, 2, signatureAlgorithm));
         }
 
-        
-        return new DeltaCertificateRequestAttributeValue(new Attribute(new ASN1ObjectIdentifier("2.16.840.1.114027.80.6.2"),
+        return new DeltaCertificateRequestAttributeValue(new Attribute(deltaCertificateRequest,
                         new DERSet(new DERSequence(v))));
     }
 }

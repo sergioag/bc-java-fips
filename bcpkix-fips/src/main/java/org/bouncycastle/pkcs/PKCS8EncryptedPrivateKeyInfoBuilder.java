@@ -53,7 +53,7 @@ public class PKCS8EncryptedPrivateKeyInfoBuilder
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot encode privateKeyInfo");
+            throw new IllegalStateException("cannot encode privateKeyInfo", e);
         }
     }
 }

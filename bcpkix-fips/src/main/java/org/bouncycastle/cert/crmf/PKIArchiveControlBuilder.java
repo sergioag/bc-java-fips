@@ -40,7 +40,7 @@ public class PKIArchiveControlBuilder
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("unable to encode key and general name info");
+            throw new IllegalStateException("unable to encode key and general name info", e);
         }
 
         this.envGen = new CMSEnvelopedDataGenerator();

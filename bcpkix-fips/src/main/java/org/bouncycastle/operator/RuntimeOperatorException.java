@@ -3,7 +3,7 @@ package org.bouncycastle.operator;
 public class RuntimeOperatorException
     extends RuntimeException
 {
-    private Throwable cause;
+    private static final long serialVersionUID = 1L;
 
     public RuntimeOperatorException(String msg)
     {
@@ -12,13 +12,6 @@ public class RuntimeOperatorException
 
     public RuntimeOperatorException(String msg, Throwable cause)
     {
-        super(msg);
-
-        this.cause = cause;
-    }
-
-    public Throwable getCause()
-    {
-        return cause;
+        super(msg, cause);
     }
 }

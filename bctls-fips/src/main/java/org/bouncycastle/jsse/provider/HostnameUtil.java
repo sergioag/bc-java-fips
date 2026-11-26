@@ -20,6 +20,7 @@ import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.jsse.BCSNIHostName;
 import org.bouncycastle.util.IPAddress;
+import org.bouncycastle.util.Properties;
 
 class HostnameUtil
 {
@@ -115,11 +116,20 @@ class HostnameUtil
                 }
             }
 
-            ASN1Primitive commonName = findMostSpecificCN(certificate.getSubjectX500Principal());
-            if (commonName instanceof ASN1String
-                && matchesDNSName(hostname, ((ASN1String)commonName).getString(), allWildcards))
+            // CN fallback is a Name-Constraints bypass surface (RFC 5280 name constraints only
+            // constrain SAN entries of the constrained type), so it is opt-in only.
+            //
+            // NOTE: this substitutes the literal property name for
+            // Properties.JSSE_HOSTNAME_CHECK_CN_FALLBACK, which is not yet defined in this fork's
+            // FIPS core jar.
+            if (Properties.isOverrideSet("org.bouncycastle.jsse.hostname_check_cn_fallback"))
             {
-                return;
+                ASN1Primitive commonName = findMostSpecificCN(certificate.getSubjectX500Principal());
+                if (commonName instanceof ASN1String
+                    && matchesDNSName(hostname, ((ASN1String)commonName).getString(), allWildcards))
+                {
+                    return;
+                }
             }
 
             throw new CertificateException("No name found matching " + hostname);

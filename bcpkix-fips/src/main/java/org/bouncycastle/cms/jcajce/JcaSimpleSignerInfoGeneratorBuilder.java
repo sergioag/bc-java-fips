@@ -26,11 +26,11 @@ import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
  * For example:
  * <pre>
  *      CMSSignedDataGenerator gen = new CMSSignedDataGenerator();
- *      ContentSigner sha1Signer = new JcaContentSignerBuilder("SHA1withRSA").setProvider("BC").build(signKP.getPrivate());
+ *      ContentSigner sha1Signer = new JcaContentSignerBuilder("SHA1withRSA").setProvider("BCFIPS").build(signKP.getPrivate());
  *
  *      gen.addSignerInfoGenerator(
  *                new JcaSignerInfoGeneratorBuilder(
- *                     new JcaDigestCalculatorProviderBuilder().setProvider("BC").build())
+ *                     new JcaDigestCalculatorProviderBuilder().setProvider("BCFIPS").build())
  *                     .build(sha1Signer, signCert));
  * </pre>
  * becomes:
@@ -39,7 +39,7 @@ import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
  *
  *      gen.addSignerInfoGenerator(
  *                new JcaSimpleSignerInfoGeneratorBuilder()
- *                     .setProvider("BC")
+ *                     .setProvider("BCFIPS")
  *                     .build("SHA1withRSA", signKP.getPrivate(), signCert));
  * </pre>
  */

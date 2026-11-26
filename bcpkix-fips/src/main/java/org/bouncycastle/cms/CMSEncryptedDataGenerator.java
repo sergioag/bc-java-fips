@@ -26,7 +26,7 @@ import org.bouncycastle.operator.OutputEncryptor;
  *       CMSEncryptedData ed = edGen.generate(
  *                                       msg,
  *                                       new JceCMSContentEncryptorBuilder(CMSAlgorithm.DES_EDE3_CBC)
- *                                              .setProvider("BC").build());
+ *                                              .setProvider("BCFIPS").build());
  *
  * </pre>
  */

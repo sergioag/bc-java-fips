@@ -62,7 +62,7 @@ public class JcaCertificateRequestMessage
             }
             catch (IOException e)
             {
-                throw new IllegalStateException("unable to construct DER encoding of name: " + e.getMessage());
+                throw new IllegalStateException("unable to construct DER encoding of name", e);
             }
         }
 

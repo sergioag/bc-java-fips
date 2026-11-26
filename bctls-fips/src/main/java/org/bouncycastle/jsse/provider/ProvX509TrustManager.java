@@ -330,7 +330,7 @@ class ProvX509TrustManager
 
         if (endpointIDAlg.equalsIgnoreCase("HTTPS"))
         {
-            HostnameUtil.checkHostname(hostname, certificate, true);
+            HostnameUtil.checkHostname(hostname, certificate, false);
         }
         else if (endpointIDAlg.equalsIgnoreCase("LDAP") || endpointIDAlg.equalsIgnoreCase("LDAPS"))
         {

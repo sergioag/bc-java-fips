@@ -1,6 +1,7 @@
 package org.bouncycastle.cms.jcajce;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.security.AlgorithmParameterGenerator;
 import java.security.AlgorithmParameters;
 import java.security.GeneralSecurityException;
@@ -41,6 +42,7 @@ import org.bouncycastle.asn1.DERNull;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.cms.CMSObjectIdentifiers;
 import org.bouncycastle.asn1.cryptopro.CryptoProObjectIdentifiers;
+import org.bouncycastle.asn1.gm.GMObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PBKDF2Params;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.RC2CBCParameter;
@@ -58,6 +60,7 @@ import org.bouncycastle.operator.SecretKeySizeProvider;
 import org.bouncycastle.operator.SymmetricKeyUnwrapper;
 import org.bouncycastle.operator.jcajce.JceAsymmetricKeyUnwrapper;
 import org.bouncycastle.operator.jcajce.JceKTSKeyUnwrapper;
+import org.bouncycastle.util.Properties;
 import org.bouncycastle.util.Strings;
 
 public class EnvelopedDataHelper
@@ -80,6 +83,13 @@ public class EnvelopedDataHelper
         BASE_CIPHER_NAMES.put(CMSAlgorithm.AES128_CBC,  "AES");
         BASE_CIPHER_NAMES.put(CMSAlgorithm.AES192_CBC,  "AES");
         BASE_CIPHER_NAMES.put(CMSAlgorithm.AES256_CBC,  "AES");
+        // AES-GCM as a CMS content cipher: without these the unwrapped CEK is
+        // labelled with the raw GCM OID, which strict providers (JSL) reject on
+        // content-cipher init. CBC entries above cover the common case; GCM is
+        // needed for the ML-KEM/KEMRecipientInfo + AES-GCM path.
+        BASE_CIPHER_NAMES.put(CMSAlgorithm.AES128_GCM,  "AES");
+        BASE_CIPHER_NAMES.put(CMSAlgorithm.AES192_GCM,  "AES");
+        BASE_CIPHER_NAMES.put(CMSAlgorithm.AES256_GCM,  "AES");
         BASE_CIPHER_NAMES.put(CMSAlgorithm.RC2_CBC,  "RC2");
         BASE_CIPHER_NAMES.put(CMSAlgorithm.CAST5_CBC, "CAST5");
         BASE_CIPHER_NAMES.put(CMSAlgorithm.CAMELLIA128_CBC, "Camellia");
@@ -88,6 +98,7 @@ public class EnvelopedDataHelper
         BASE_CIPHER_NAMES.put(CMSAlgorithm.SEED_CBC, "SEED");
         BASE_CIPHER_NAMES.put(PKCSObjectIdentifiers.rc4, "RC4");
         BASE_CIPHER_NAMES.put(CryptoProObjectIdentifiers.gostR28147_gcfb, "GOST28147");
+        BASE_CIPHER_NAMES.put(GMObjectIdentifiers.sms4_cbc, "SM4");
 
         CIPHER_ALG_NAMES.put(CMSAlgorithm.DES_CBC,  "DES/CBC/PKCS5Padding");
         CIPHER_ALG_NAMES.put(CMSAlgorithm.RC2_CBC,  "RC2/CBC/PKCS5Padding");
@@ -102,6 +113,7 @@ public class EnvelopedDataHelper
         CIPHER_ALG_NAMES.put(CMSAlgorithm.CAMELLIA256_CBC, "Camellia/CBC/PKCS5Padding");
         CIPHER_ALG_NAMES.put(CMSAlgorithm.SEED_CBC, "SEED/CBC/PKCS5Padding");
         CIPHER_ALG_NAMES.put(PKCSObjectIdentifiers.rc4, "RC4");
+        CIPHER_ALG_NAMES.put(GMObjectIdentifiers.sms4_cbc, "SM4/CBC/PKCS5Padding");
 
         MAC_ALG_NAMES.put(CMSAlgorithm.DES_EDE3_CBC,  "DESEDEMac");
         MAC_ALG_NAMES.put(CMSAlgorithm.AES128_CBC,  "AESMac");
@@ -109,6 +121,9 @@ public class EnvelopedDataHelper
         MAC_ALG_NAMES.put(CMSAlgorithm.AES256_CBC,  "AESMac");
         MAC_ALG_NAMES.put(CMSAlgorithm.RC2_CBC,  "RC2Mac");
         MAC_ALG_NAMES.put(CMSAlgorithm.ChaCha20Poly1305, "ChaCha20Poly1305Mac");
+        // RFC 8702
+        MAC_ALG_NAMES.put(CMSAlgorithm.KMACwithSHAKE128, "KMAC128");
+        MAC_ALG_NAMES.put(CMSAlgorithm.KMACwithSHAKE256, "KMAC256");
 
         PBKDF2_ALG_NAMES.put(PasswordRecipient.PRF.HMacSHA1.getAlgorithmID(), "PBKDF2WITHHMACSHA1");
         PBKDF2_ALG_NAMES.put(PasswordRecipient.PRF.HMacSHA224.getAlgorithmID(), "PBKDF2WITHHMACSHA224");
@@ -388,7 +403,9 @@ public class EnvelopedDataHelper
     AlgorithmParameterGenerator createAlgorithmParameterGenerator(ASN1ObjectIdentifier algorithm)
         throws GeneralSecurityException
     {
-        String algorithmName = (String)BASE_CIPHER_NAMES.get(algorithm);
+        // See createAlgorithmParameters: AEAD algorithms need OID-resolved parameters (e.g. the
+        // GCMParameters SEQUENCE), not the "AES" base-name parameters, so skip the shortcut.
+        String algorithmName = isAuthEnveloped(algorithm) ? null : (String)BASE_CIPHER_NAMES.get(algorithm);
 
         if (algorithmName != null)
         {
@@ -517,7 +534,11 @@ public class EnvelopedDataHelper
     AlgorithmParameters createAlgorithmParameters(ASN1ObjectIdentifier algorithm)
         throws NoSuchAlgorithmException, NoSuchProviderException
     {
-        String algorithmName = (String)BASE_CIPHER_NAMES.get(algorithm);
+        // AEAD algorithms (GCM/CCM/ChaCha20Poly1305) carry algorithm-specific parameters - e.g. the
+        // RFC 5084 GCMParameters SEQUENCE - so they must be resolved by OID. The base cipher name
+        // (e.g. "AES") only yields a bare IV OCTET STRING, which is wrong for the content algorithm
+        // identifier; the base-name mapping exists for the cipher/key, not the parameters.
+        String algorithmName = isAuthEnveloped(algorithm) ? null : (String)BASE_CIPHER_NAMES.get(algorithm);
 
         if (algorithmName != null)
         {
@@ -770,6 +791,18 @@ public class EnvelopedDataHelper
     {
         PBKDF2Params params = PBKDF2Params.getInstance(derivationAlgorithm.getParameters());
 
+        // The PBKDF2 iteration count comes from the keyDerivationAlgorithm of the PasswordRecipientInfo
+        // (RFC 5652 sec. 6.2.4; RFC 3211 sec. 2.1 mandates PBKDF2) and is both attacker-supplied and
+        // unauthenticated - EnvelopedData carries no integrity protection, so the KDF runs before anything
+        // is verified, and RFC 8018 App. A.2 permits iterationCount up to MAX on the wire. Bound it (default
+        // 10,000,000, the count RFC 8018 sec. 4.2 deems appropriate for especially critical keys) to cap CPU cost.
+        BigInteger iterationCount = params.getIterationCount();
+        long max = Properties.asInteger("org.bouncycastle.pbe.max_iteration_count", 10000000);
+        if (iterationCount.bitLength() > 31 || iterationCount.longValue() > max)
+        {
+            throw new CMSException("iteration count (" + iterationCount + ") greater than " + max);
+        }
+
         try
         {
             SecretKeyFactory keyFact;
@@ -783,7 +816,7 @@ public class EnvelopedDataHelper
                 keyFact = helper.createSecretKeyFactory((String)PBKDF2_ALG_NAMES.get(params.getPrf()));
             }
 
-            SecretKey key = keyFact.generateSecret(new PBEKeySpec(password, params.getSalt(), params.getIterationCount().intValue(), keySize));
+            SecretKey key = keyFact.generateSecret(new PBEKeySpec(password, params.getSalt(), iterationCount.intValue(), keySize));
 
             return key.getEncoded();
         }

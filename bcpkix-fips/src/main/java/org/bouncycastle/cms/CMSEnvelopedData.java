@@ -3,6 +3,7 @@ package org.bouncycastle.cms;
 import java.io.IOException;
 import java.io.InputStream;
 
+import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1Set;
 import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.cms.ContentInfo;
@@ -27,7 +28,7 @@ import org.bouncycastle.util.Encodable;
  *      {
  *          RecipientInformation   recipient = (RecipientInformation)it.next();
  *
- *          byte[] recData = recipient.getContent(new JceKeyTransEnvelopedRecipient(privateKey).setProvider("BC"));
+ *          byte[] recData = recipient.getContent(new JceKeyTransEnvelopedRecipient(privateKey).setProvider("BCFIPS"));
  *
  *          processData(recData);
  *      }
@@ -69,9 +70,15 @@ public class CMSEnvelopedData
     {
         this.contentInfo = contentInfo;
 
+        ASN1Encodable content = contentInfo.getContent();
+        if (content == null)
+        {
+            throw new CMSException("Missing content.");
+        }
+
         try
         {
-            EnvelopedData  envData = EnvelopedData.getInstance(contentInfo.getContent());
+            EnvelopedData  envData = EnvelopedData.getInstance(content);
 
             if (envData.getOriginatorInfo() != null)
             {
@@ -88,7 +95,8 @@ public class CMSEnvelopedData
             //
             EncryptedContentInfo encInfo = envData.getEncryptedContentInfo();
             this.encAlg = encInfo.getContentEncryptionAlgorithm();
-            CMSReadable readable = new CMSProcessableByteArray(encInfo.getEncryptedContent().getOctets());
+            CMSReadable readable = new CMSProcessableByteArray(encInfo.getContentType(),
+                encInfo.getEncryptedContent().getOctets());
             CMSSecureReadable secureReadable = new CMSEnvelopedHelper.CMSAuthEnveSecureReadable(
                 this.encAlg, encInfo.getContentType(), readable);
 

@@ -184,12 +184,15 @@ public class JcaTlsCrypto
     public TlsCertificate createCertificate(short type, byte[] encoding)
         throws IOException
     {
-        if (type != CertificateType.X509)
+        switch (type)
         {
+        case CertificateType.X509:
+            return new JcaTlsCertificate(this, encoding);
+        case CertificateType.RawPublicKey:
+            return new JcaTlsRawKeyCertificate(this, encoding);
+        default:
             throw new TlsFatalAlert(AlertDescription.unsupported_certificate);
         }
-
-        return new JcaTlsCertificate(this, encoding);
     }
 
     public TlsCipher createCipher(TlsCryptoParameters cryptoParams, int encryptionAlgorithm, int macAlgorithm)
@@ -1263,45 +1266,52 @@ public class JcaTlsCrypto
 
     protected Boolean isSupportedSignatureScheme(int signatureScheme)
     {
+        if (SignatureScheme.isMLDSA(signatureScheme))
+        {
+            return Boolean.valueOf(hasPQCSignatureAlgorithm("ML-DSA"));
+        }
+
+        if (SignatureScheme.isSLHDSA(signatureScheme))
+        {
+            return Boolean.valueOf(hasPQCSignatureAlgorithm("SLH-DSA"));
+        }
+
+        switch (signatureScheme)
+        {
+        case SignatureScheme.sm2sig_sm3:
+            return Boolean.FALSE;
+
+        default:
+        {
+            short signature = SignatureScheme.getSignatureAlgorithm(signatureScheme);
+
+            switch (SignatureScheme.getCryptoHashAlgorithm(signatureScheme))
+            {
+            case CryptoHashAlgorithm.md5:
+                return Boolean.valueOf(SignatureAlgorithm.rsa == signature && hasSignatureAlgorithm(signature));
+            case CryptoHashAlgorithm.sha224:
+                // Somewhat overkill, but simpler for now. It's also consistent with SunJSSE behaviour.
+                return Boolean.valueOf(!JcaUtils.isSunMSCAPIProviderActive() && hasSignatureAlgorithm(signature));
+            default:
+                return Boolean.valueOf(hasSignatureAlgorithm(signature));
+            }
+        }
+        }
+    }
+
+    private boolean hasPQCSignatureAlgorithm(String algorithm)
+    {
         try
         {
-            if (SignatureScheme.isMLDSA(signatureScheme))
-            {
-                helper.createSignature("ML-DSA");
-                return Boolean.TRUE;
-            }
-
-            if (SignatureScheme.isSLHDSA(signatureScheme))
-            {
-                helper.createSignature("SLH-DSA");
-                return Boolean.TRUE;
-            }
-
-            switch (signatureScheme)
-            {
-            case SignatureScheme.sm2sig_sm3:
-                return Boolean.FALSE;
-
-            default:
-            {
-                short signature = SignatureScheme.getSignatureAlgorithm(signatureScheme);
-    
-                switch (SignatureScheme.getCryptoHashAlgorithm(signatureScheme))
-                {
-                case CryptoHashAlgorithm.md5:
-                    return Boolean.valueOf(SignatureAlgorithm.rsa == signature && hasSignatureAlgorithm(signature));
-                case CryptoHashAlgorithm.sha224:
-                    // Somewhat overkill, but simpler for now. It's also consistent with SunJSSE behaviour.
-                    return Boolean.valueOf(!JcaUtils.isSunMSCAPIProviderActive() && hasSignatureAlgorithm(signature));
-                default:
-                    return Boolean.valueOf(hasSignatureAlgorithm(signature));
-                }
-            }
-            }
+            helper.createSignature(algorithm);
+            return true;
         }
         catch (GeneralSecurityException e)
         {
-            return Boolean.FALSE;
+            // 'helper' may be bound to a specific provider (e.g. BCFIPS) that doesn't
+            // implement PQC algorithms - ML-DSA/SLH-DSA live only in BCPQC, so also
+            // accept it being registered directly, mirroring hasKemAgreement().
+            return Security.getProvider("BCPQC") != null;
         }
     }
 

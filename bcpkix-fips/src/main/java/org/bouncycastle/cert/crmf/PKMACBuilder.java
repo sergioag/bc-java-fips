@@ -15,6 +15,7 @@ import org.bouncycastle.operator.MacCalculator;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.PBEMacCalculatorProvider;
 import org.bouncycastle.operator.RuntimeOperatorException;
+import org.bouncycastle.util.Properties;
 import org.bouncycastle.util.Strings;
 
 public class PKMACBuilder
@@ -137,9 +138,18 @@ public class PKMACBuilder
 
     private void checkIterationCountCeiling(int iterationCount)
     {
-        if (maxIterations > 0 && iterationCount > maxIterations)
+        // When no explicit ceiling was configured, fall back to a generous default so that an
+        // attacker-supplied PBMParameter from an incoming CMP message (verified via the get(...)
+        // entry point) cannot drive the iterated hash in genCalculator into a CPU-exhaustion DoS.
+        // NOTE: upstream keys this off the org.bouncycastle.util.Properties.PKMAC_MAX_ITERATION_COUNT
+        // constant, which is not present in this FIPS core API's Properties class; the equivalent
+        // property name is used here as a literal instead.
+        int ceiling = maxIterations > 0
+            ? maxIterations
+            : Properties.asInteger("org.bouncycastle.pkmac.max_iteration_count", 10000000);
+        if (iterationCount > ceiling)
         {
-            throw new IllegalArgumentException("iteration count exceeds limit (" + iterationCount + " > " + maxIterations + ")");
+            throw new IllegalArgumentException("iteration count exceeds limit (" + iterationCount + " > " + ceiling + ")");
         }
     }
 

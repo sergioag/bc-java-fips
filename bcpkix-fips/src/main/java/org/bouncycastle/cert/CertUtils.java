@@ -65,7 +65,7 @@ class CertUtils
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot produce certificate signature");
+            throw new IllegalStateException("cannot produce certificate signature", e);
         }
     }
 
@@ -77,7 +77,7 @@ class CertUtils
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot produce attribute certificate signature");
+            throw new IllegalStateException("cannot produce attribute certificate signature", e);
         }
     }
 
@@ -205,7 +205,7 @@ class CertUtils
         }
         catch (ParseException e)
         {
-            throw new IllegalStateException("unable to recover date: " + e.getMessage());
+            throw new IllegalStateException("unable to recover date", e);
         }
     }
 

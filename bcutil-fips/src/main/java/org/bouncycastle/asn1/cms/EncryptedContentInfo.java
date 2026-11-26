@@ -10,8 +10,11 @@ import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.ASN1TaggedObject;
+import org.bouncycastle.asn1.BEROctetString;
 import org.bouncycastle.asn1.BERSequence;
 import org.bouncycastle.asn1.BERTaggedObject;
+import org.bouncycastle.asn1.DLSequence;
+import org.bouncycastle.asn1.DLTaggedObject;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 
 /**
@@ -115,9 +118,18 @@ public class EncryptedContentInfo
 
         if (encryptedContent != null)
         {
-            v.add(new BERTaggedObject(false, 0, encryptedContent));
+            if (encryptedContent instanceof BEROctetString)
+            {
+                v.add(new BERTaggedObject(false, 0, encryptedContent));
+            }
+            else
+            {
+                v.add(new DLTaggedObject(false, 0, encryptedContent));
+
+                return new DLSequence(v);
+            }
         }
-        
+
         return new BERSequence(v);
     }
 }

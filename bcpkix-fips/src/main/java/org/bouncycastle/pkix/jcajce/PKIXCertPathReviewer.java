@@ -164,13 +164,13 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
             }
             try
             {
-                CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
+                CertificateFactory cf = CertificateFactory.getInstance("X.509", "BCFIPS");
 
                 this.certPath = cf.generateCertPath(certs);
             }
             catch (GeneralSecurityException e)
             {
-                throw new IllegalStateException("unable to rebuild certpath");
+                throw new IllegalStateException("unable to rebuild certpath: " + e.getMessage());
             }
             this.certs = certs;
         }
@@ -432,6 +432,22 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
         
         // (b)  and (c)
         PKIXNameConstraintValidator nameConstraintValidator = new PKIXNameConstraintValidator();
+
+        // RFC 5280 sec. 4.2.1.10: the name constraints extension MUST be used
+        // only in a CA certificate. The path validation algorithm never
+        // processes the extension on a non-CA certificate, so its presence
+        // there is an issuance defect worth surfacing - but acceptance remains
+        // RFC-permissible, hence a notification rather than an error.
+        for (int c = 0; c != certs.size(); c++)
+        {
+            X509Certificate ncCert = (X509Certificate)certs.get(c);
+            if (ncCert.getBasicConstraints() == -1
+                && ncCert.getExtensionValue(NAME_CONSTRAINTS) != null)
+            {
+                ErrorBundle msg = createErrorBundle("CertPathReviewer.ncNonCACert");
+                addNotification(msg, c);
+            }
+        }
 
         //
         // process each certificate except the last in the path
@@ -1771,6 +1787,8 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
             addError(cpre.getErrorMessage(),cpre.getIndex());
             validPolicyTree = null;
         }
+
+        policyTree = validPolicyTree;
     }
 
     private void checkCriticalExtensions()
@@ -1894,6 +1912,10 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                 {
                     // process statement - just recognize the statement
                 }
+                else if (QCStatement.id_qcs_pkixQCSyntax_v2.equals(stmt.getStatementId()))
+                {
+                    // process statement - just recognize the statement (RFC 3739 PKIX QC syntax v2)
+                }
                 else if (QCStatement.id_etsi_qcs_QcSSCD.equals(stmt.getStatementId()))
                 {
                     // process statement - just write a notification that the certificate contains this statement
@@ -1921,6 +1943,19 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                                     new TrustedInput(new Double(value)),
                                     limit});
                     }
+                    addNotification(msg,index);
+                }
+                else if (QCStatement.id_etsi_qcs_RetentionPeriod.equals(stmt.getStatementId()))
+                {
+                    // ETSI EN 319 412-5 sec. 4.3.3 - years the issuer retains material information after expiry
+                    ErrorBundle msg = createErrorBundle("CertPathReviewer.QcRetentionPeriod",
+                            new Object[] {ASN1Integer.getInstance(stmt.getStatementInfo()).getValue()});
+                    addNotification(msg,index);
+                }
+                else if (QCStatement.id_etsi_qcs_QcPds.equals(stmt.getStatementId()))
+                {
+                    // ETSI EN 319 412-5 sec. 4.3.4 - PKI Disclosure Statements
+                    ErrorBundle msg = createErrorBundle("CertPathReviewer.QcPDS");
                     addNotification(msg,index);
                 }
                 else
@@ -2133,7 +2168,7 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
             {
                 try
                 {
-                    crl.verify(workingPublicKey, "BC");
+                    crl.verify(workingPublicKey, "BCFIPS");
                 }
                 catch (Exception e)
                 {
@@ -2405,7 +2440,7 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                 conn.connect();
                 if (conn.getResponseCode() == HttpURLConnection.HTTP_OK)
                 {
-                    CertificateFactory cf = CertificateFactory.getInstance("X.509","BC");
+                    CertificateFactory cf = CertificateFactory.getInstance("X.509","BCFIPS");
                     result = (X509CRL) cf.generateCRL(conn.getInputStream());
                 }
                 else

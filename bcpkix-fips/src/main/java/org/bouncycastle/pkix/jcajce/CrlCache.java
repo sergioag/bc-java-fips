@@ -70,6 +70,10 @@ class CrlCache
             {
                 return crlStore;
             }
+
+            // Drop the stale entry now so a downstream fetch failure doesn't
+            // leave a known-expired cache entry in the map.
+            cache.remove(distributionPoint);
         }
 
         Collection crls;

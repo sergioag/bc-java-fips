@@ -91,9 +91,9 @@ public class JcaJceUtils
                 try
                 {
                     CertStore certStore = CertStore.getInstance("Collection",
-                        new CollectionCertStoreParameters(Arrays.asList(x509Certificates)), "BC");
+                        new CollectionCertStoreParameters(Arrays.asList(x509Certificates)), "BCFIPS");
 
-                    CertPathBuilder pathBuilder = CertPathBuilder.getInstance("PKIX", "BC");
+                    CertPathBuilder pathBuilder = CertPathBuilder.getInstance("PKIX", "BCFIPS");
 
                     X509CertSelector constraints = new X509CertSelector();
 

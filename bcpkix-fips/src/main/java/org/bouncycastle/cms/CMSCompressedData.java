@@ -3,6 +3,7 @@ package org.bouncycastle.cms;
 import java.io.IOException;
 import java.io.InputStream;
 
+import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.cms.CompressedData;
@@ -45,9 +46,15 @@ public class CMSCompressedData
     {
         this.contentInfo = contentInfo;
 
+        ASN1Encodable content = contentInfo.getContent();
+        if (content == null)
+        {
+            throw new CMSException("Missing content.");
+        }
+
         try
         {
-            this.comData = CompressedData.getInstance(contentInfo.getContent());
+            this.comData = CompressedData.getInstance(content);
         }
         catch (ClassCastException e)
         {
@@ -70,10 +77,11 @@ public class CMSCompressedData
     }
 
     public CMSTypedStream getContentStream(InputExpanderProvider expanderProvider)
+        throws CMSException
     {
         ContentInfo     content = comData.getEncapContentInfo();
 
-        ASN1OctetString bytes = (ASN1OctetString)content.getContent();
+        ASN1OctetString bytes = getEncapsulatedContent(content);
         InputExpander   expander = expanderProvider.get(comData.getCompressionAlgorithmIdentifier());
         InputStream     zIn = expander.getInputStream(bytes.getOctetStream());
 
@@ -92,7 +100,7 @@ public class CMSCompressedData
     {
         ContentInfo     content = comData.getEncapContentInfo();
 
-        ASN1OctetString bytes = (ASN1OctetString)content.getContent();
+        ASN1OctetString bytes = getEncapsulatedContent(content);
         InputExpander   expander = expanderProvider.get(comData.getCompressionAlgorithmIdentifier());
         InputStream     zIn = expander.getInputStream(bytes.getOctetStream());
 
@@ -106,6 +114,29 @@ public class CMSCompressedData
         }
     }
 
+    private static ASN1OctetString getEncapsulatedContent(ContentInfo content)
+        throws CMSException
+    {
+        ASN1Encodable eContent = content.getContent();
+        if (eContent == null)
+        {
+            throw new CMSException("Missing content.");
+        }
+
+        try
+        {
+            return ASN1OctetString.getInstance(eContent);
+        }
+        catch (ClassCastException e)
+        {
+            throw new CMSException("Malformed content.", e);
+        }
+        catch (IllegalArgumentException e)
+        {
+            throw new CMSException("Malformed content.", e);
+        }
+    }
+
     /**
      * return the ContentInfo
      */
@@ -113,7 +144,7 @@ public class CMSCompressedData
     {
         return contentInfo;
     }
-    
+
     /**
      * return the ASN.1 encoded representation of this object.
      */

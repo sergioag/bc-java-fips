@@ -432,16 +432,14 @@ public class SignerInformation
         // RFC 3852 11.1 Check the content-type attribute is correct
         verifyContentTypeAttributeValue();
 
-        AttributeTable signedAttrTable = this.getSignedAttributes();
-
-        // RFC 6211 Validate Algorithm Identifier protection attribute if present
-        verifyAlgorithmIdentifierProtectionAttribute(signedAttrTable);
+        // RFC 6211 Validate Algorithm Protection attribute if present
+        verifyAlgorithmProtectionAttribute();
 
         // RFC 3852 11.2 Check the message-digest attribute is correct
         verifyMessageDigestAttribute();
 
         // RFC 3852 11.4 Validate countersignature attribute(s)
-        verifyCounterSignatureAttribute(signedAttrTable);
+        verifyCounterSignatureAttribute();
 
         try
         {
@@ -542,46 +540,28 @@ public class SignerInformation
     }
 
     /**
-     * RFC 6211 Validate Algorithm Identifier protection attribute if present
+     * RFC 6211 Validate Algorithm Protection attribute if present
      *
-     * @param signedAttrTable signed attributes
-     * @throws CMSException when cmsAlgorihmProtect attribute was rejected
+     * @throws CMSException when cmsAlgorithmProtect attribute was rejected
      */
-    private void verifyAlgorithmIdentifierProtectionAttribute(AttributeTable signedAttrTable)
+    private void verifyAlgorithmProtectionAttribute()
         throws CMSException
     {
-        AttributeTable unsignedAttrTable = this.getUnsignedAttributes();
-        if (unsignedAttrTable != null && unsignedAttrTable.getAll(CMSAttributes.cmsAlgorithmProtect).size() > 0)
+        ASN1Primitive validAlgorithmProtection = getSingleValuedSignedAttribute(CMSAttributes.cmsAlgorithmProtect,
+            "cmsAlgorithmProtect");
+        if (validAlgorithmProtection != null)
         {
-            throw new CMSException("A cmsAlgorithmProtect attribute MUST be a signed attribute");
-        }
-        if (signedAttrTable != null)
-        {
-            ASN1EncodableVector protectionAttributes = signedAttrTable.getAll(CMSAttributes.cmsAlgorithmProtect);
-            if (protectionAttributes.size() > 1)
+            CMSAlgorithmProtection algorithmProtection = CMSAlgorithmProtection.getInstance(validAlgorithmProtection);
+
+            if (!CMSUtils.isEquivalent(algorithmProtection.getDigestAlgorithm(), info.getDigestAlgorithm()))
             {
-                throw new CMSException("Only one instance of a cmsAlgorithmProtect attribute can be present");
+                throw new CMSException("CMS Algorithm Protection check failed for digestAlgorithm");
             }
 
-            if (protectionAttributes.size() > 0)
+            if (!CMSUtils.isEquivalent(algorithmProtection.getSignatureAlgorithm(),
+                info.getDigestEncryptionAlgorithm()))
             {
-                Attribute attr = Attribute.getInstance(protectionAttributes.get(0));
-                if (attr.getAttrValues().size() != 1)
-                {
-                    throw new CMSException("A cmsAlgorithmProtect attribute MUST contain exactly one value");
-                }
-
-                CMSAlgorithmProtection algorithmProtection = CMSAlgorithmProtection.getInstance(attr.getAttributeValues()[0]);
-
-                if (!CMSUtils.isEquivalent(algorithmProtection.getDigestAlgorithm(), info.getDigestAlgorithm()))
-                {
-                    throw new CMSException("CMS Algorithm Identifier Protection check failed for digestAlgorithm");
-                }
-
-                if (!CMSUtils.isEquivalent(algorithmProtection.getSignatureAlgorithm(), info.getDigestEncryptionAlgorithm()))
-                {
-                    throw new CMSException("CMS Algorithm Identifier Protection check failed for signatureAlgorithm");
-                }
+                throw new CMSException("CMS Algorithm Protection check failed for signatureAlgorithm");
             }
         }
     }
@@ -589,14 +569,13 @@ public class SignerInformation
     /**
      * RFC 3852 11.4 Validate countersignature attribute(s)
      *
-     * @param signedAttrTable signed attributes
      * @throws CMSException when countersignature attribute was rejected
      */
-    private void verifyCounterSignatureAttribute(AttributeTable signedAttrTable)
+    private void verifyCounterSignatureAttribute()
         throws CMSException
     {
-        if (signedAttrTable != null
-            && signedAttrTable.getAll(CMSAttributes.counterSignature).size() > 0)
+        AttributeTable signedAttrTable = getSignedAttributes();
+        if (signedAttrTable != null && signedAttrTable.hasAny(CMSAttributes.counterSignature))
         {
             throw new CMSException("A countersignature attribute MUST NOT be a signed attribute");
         }
@@ -663,8 +642,7 @@ public class SignerInformation
         throws CMSException
     {
         AttributeTable unsignedAttrTable = this.getUnsignedAttributes();
-        if (unsignedAttrTable != null
-            && unsignedAttrTable.getAll(attrOID).size() > 0)
+        if (unsignedAttrTable != null && unsignedAttrTable.hasAny(attrOID))
         {
             throw new CMSException("The " + printableName
                 + " attribute MUST NOT be an unsigned attribute");
@@ -749,7 +727,10 @@ public class SignerInformation
 
     /**
      * Return a signer information object with passed in SignerInformationStore representing counter
-     * signatures attached as an unsigned attribute.
+     * signatures attached as an unsigned attribute. The supplied counter-signers become peers of any
+     * counter-signers already attached to <code>signerInformation</code> &mdash; to nest a counter-
+     * signature underneath an existing counter-signer (a counter-counter-signature) use the
+     * three-argument overload that takes a target SignerId.
      *
      * @param signerInformation the signerInfo to be used as the basis.
      * @param counterSigners    signer info objects carrying counter signature.
@@ -787,6 +768,113 @@ public class SignerInformation
             new SignerInfo(sInfo.getSID(), sInfo.getDigestAlgorithm(),
                 sInfo.getAuthenticatedAttributes(), sInfo.getDigestEncryptionAlgorithm(), sInfo.getEncryptedDigest(), new DERSet(v)),
             signerInformation.contentType, signerInformation.content, null);
+    }
+
+    /**
+     * Return a signer information object with the supplied counter-signers attached as an unsigned
+     * attribute of the counter-signer (anywhere in the counter-signature subtree of
+     * <code>signerInformation</code>) whose SID matches <code>targetCounterSigner</code>. The
+     * containing SignerInfos are rebuilt on the way back up; counter-signatures live in
+     * unsignedAttributes which is not covered by the enclosing signer's signature, so no
+     * re-signing is performed and all existing signatures remain valid.
+     * <p>
+     * If multiple counter-signers in the subtree match the SID, the supplied counter-signers are
+     * appended to each of them.
+     *
+     * @param signerInformation   the signerInfo whose counter-signature subtree is to be enriched.
+     * @param targetCounterSigner SID identifying the counter-signer to attach to.
+     * @param counterSigners      signer info objects carrying counter-signatures to nest under the target.
+     * @return a copy of <code>signerInformation</code> with the change applied.
+     * @throws IllegalArgumentException if no counter-signer in the subtree matches <code>targetCounterSigner</code>.
+     */
+    public static SignerInformation addCounterSigners(
+        SignerInformation signerInformation,
+        SignerId targetCounterSigner,
+        SignerInformationStore counterSigners)
+    {
+        SignerInformation result = rewriteCounterSignatures(signerInformation, targetCounterSigner, counterSigners);
+        if (result == null)
+        {
+            throw new IllegalArgumentException("no counter-signer matches the supplied SignerId");
+        }
+        return result;
+    }
+
+    private static SignerInformation rewriteCounterSignatures(
+        SignerInformation signer,
+        SignerId target,
+        SignerInformationStore newCounterSigners)
+    {
+        SignerInformationStore existing = signer.getCounterSignatures();
+        if (existing.size() == 0)
+        {
+            return null;
+        }
+
+        List rebuilt = new ArrayList();
+        boolean modified = false;
+        for (Iterator it = existing.getSigners().iterator(); it.hasNext();)
+        {
+            SignerInformation cs = (SignerInformation)it.next();
+            if (target.match(cs))
+            {
+                rebuilt.add(addCounterSigners(cs, newCounterSigners));
+                modified = true;
+            }
+            else
+            {
+                SignerInformation deeper = rewriteCounterSignatures(cs, target, newCounterSigners);
+                if (deeper != null)
+                {
+                    rebuilt.add(deeper);
+                    modified = true;
+                }
+                else
+                {
+                    rebuilt.add(cs);
+                }
+            }
+        }
+        if (!modified)
+        {
+            return null;
+        }
+
+        return replaceCounterSignatures(signer, rebuilt);
+    }
+
+    private static SignerInformation replaceCounterSignatures(
+        SignerInformation signer,
+        List newCounterSigners)
+    {
+        SignerInfo sInfo = signer.info;
+        AttributeTable unsignedAttr = signer.getUnsignedAttributes();
+        ASN1EncodableVector v = new ASN1EncodableVector();
+
+        if (unsignedAttr != null)
+        {
+            ASN1EncodableVector all = unsignedAttr.toASN1EncodableVector();
+            for (int i = 0; i < all.size(); i++)
+            {
+                Attribute attr = (Attribute)all.get(i);
+                if (!CMSAttributes.counterSignature.equals(attr.getAttrType()))
+                {
+                    v.add(attr);
+                }
+            }
+        }
+
+        ASN1EncodableVector sigs = new ASN1EncodableVector();
+        for (Iterator it = newCounterSigners.iterator(); it.hasNext();)
+        {
+            sigs.add(((SignerInformation)it.next()).toASN1Structure());
+        }
+        v.add(new Attribute(CMSAttributes.counterSignature, new DERSet(sigs)));
+
+        return new SignerInformation(
+            new SignerInfo(sInfo.getSID(), sInfo.getDigestAlgorithm(),
+                sInfo.getAuthenticatedAttributes(), sInfo.getDigestEncryptionAlgorithm(), sInfo.getEncryptedDigest(), new DERSet(v)),
+            signer.contentType, signer.content, null);
     }
 
     private static AlgorithmIdentifier translateBrokenRSAPkcs7(AlgorithmIdentifier encryptionAlgorithm, AlgorithmIdentifier digestAlgorithm)

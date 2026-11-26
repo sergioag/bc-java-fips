@@ -12,7 +12,9 @@ import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.ASN1Set;
 import org.bouncycastle.asn1.ASN1TaggedObject;
 import org.bouncycastle.asn1.BERSequence;
+import org.bouncycastle.asn1.BERSet;
 import org.bouncycastle.asn1.DERTaggedObject;
+import org.bouncycastle.asn1.DLSequence;
 
 /**
  * <a href="http://tools.ietf.org/html/rfc5083">RFC 5083</a>:
@@ -96,8 +98,8 @@ public class AuthEnvelopedData
 
         // "It MUST be set to 0."
         ASN1Primitive tmp = seq.getObjectAt(index++).toASN1Primitive();
-        version = (ASN1Integer)tmp;
-        if (this.version.getValue().intValue() != 0)
+        version = ASN1Integer.getInstance(tmp);
+        if (!version.hasValue(0))
         {
             throw new IllegalArgumentException("AuthEnvelopedData version number must be 0");
         }
@@ -187,17 +189,17 @@ public class AuthEnvelopedData
     public static AuthEnvelopedData getInstance(
         Object obj)
     {
-        if (obj == null || obj instanceof AuthEnvelopedData)
+        if (obj instanceof AuthEnvelopedData)
         {
             return (AuthEnvelopedData)obj;
         }
 
-        if (obj instanceof ASN1Sequence)
+        if (obj != null)
         {
-            return new AuthEnvelopedData((ASN1Sequence)obj);
+            return new AuthEnvelopedData(ASN1Sequence.getInstance(obj));
         }
 
-        throw new IllegalArgumentException("Invalid AuthEnvelopedData: " + obj.getClass().getName());
+        return null;
     }
 
     public ASN1Integer getVersion()
@@ -268,6 +270,14 @@ public class AuthEnvelopedData
             v.add(new DERTaggedObject(false, 2, unauthAttrs));
         }
 
-        return new BERSequence(v);
+        if (authEncryptedContentInfo.toASN1Primitive() instanceof BERSequence
+            || recipientInfos instanceof BERSet || unauthAttrs instanceof BERSet)
+        {
+            return new BERSequence(v);
+        }
+        else
+        {
+            return new DLSequence(v);
+        }
     }
 }

@@ -33,7 +33,7 @@ public class JcaSelectorConverter
         }
         catch (IOException e)
         {
-            throw new IllegalArgumentException("unable to convert issuer: " + e.getMessage());
+            throw new IllegalArgumentException("unable to convert issuer", e);
         }
     }
 }

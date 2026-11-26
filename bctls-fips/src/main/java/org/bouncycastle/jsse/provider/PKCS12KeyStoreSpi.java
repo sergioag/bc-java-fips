@@ -130,8 +130,8 @@ class PKCS12KeyStoreSpi
 
     private final JcaJceHelper helper;
 
-    private static final int SALT_SIZE = 20;
-    private static final int MIN_ITERATIONS = 50 * 1024;
+    private static final int SALT_SIZE = 32;
+    private static final int MIN_ITERATIONS = 600000;
 
     private static final DefaultSecretKeyProvider keySizeProvider = new DefaultSecretKeyProvider();
 
@@ -839,7 +839,7 @@ class PKCS12KeyStoreSpi
             }
             else
             {
-                AlgorithmParameters algParams = AlgorithmParameters.getInstance(encScheme.getAlgorithm().getId(), "BC");
+                AlgorithmParameters algParams = AlgorithmParameters.getInstance(encScheme.getAlgorithm().getId(), "BCFIPS");
 
                 try
                 {

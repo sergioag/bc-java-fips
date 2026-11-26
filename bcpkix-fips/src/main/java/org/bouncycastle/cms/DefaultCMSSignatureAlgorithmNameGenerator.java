@@ -141,7 +141,7 @@ public class DefaultCMSSignatureAlgorithmNameGenerator
 
         addEntries(BCObjectIdentifiers.sphincs256_with_SHA512, "SHA512", "SPHINCS256");
         addEntries(BCObjectIdentifiers.sphincs256_with_SHA3_512, "SHA3-512", "SPHINCS256");
-
+//
 //        addEntries(BCObjectIdentifiers.picnic_with_shake256, "SHAKE256", "Picnic");
 //        addEntries(BCObjectIdentifiers.picnic_with_sha512, "SHA512", "Picnic");
 //        addEntries(BCObjectIdentifiers.picnic_with_sha3_512, "SHA3-512", "Picnic");

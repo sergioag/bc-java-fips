@@ -17,6 +17,7 @@ import org.bouncycastle.asn1.BERSequence;
 import org.bouncycastle.asn1.BERSet;
 import org.bouncycastle.asn1.BERTaggedObject;
 import org.bouncycastle.asn1.DERTaggedObject;
+import org.bouncycastle.asn1.DLSequence;
 
 /**
  * <a href="http://tools.ietf.org/html/rfc5652#section-5.1">RFC 5652</a>:
@@ -74,6 +75,8 @@ public class SignedData
     private ASN1Set     signerInfos;
     private boolean certsBer;
     private boolean        crlsBer;
+    private boolean digsBer;
+    private boolean sigsBer;
 
     /**
      * Return a SignedData object from the given object.
@@ -119,8 +122,35 @@ public class SignedData
         this.signerInfos = signerInfos;
         this.crlsBer = crls instanceof BERSet;
         this.certsBer = certificates instanceof BERSet;
+        this.digsBer = digestAlgorithms instanceof BERSet;
+        this.sigsBer = signerInfos instanceof BERSet;
     }
 
+    /**
+     * Construct a SignedData with an explicit, caller-supplied version rather than a recomputed
+     * one. This lets a producer pin a specific version for a profile that requires one - for
+     * example Microsoft Authenticode signatures pin version 1 even though their eContentType is
+     * not id-data, which {@link #calculateVersion} would otherwise map to version 3.
+     */
+    public SignedData(
+        ASN1Integer version,
+        ASN1Set     digestAlgorithms,
+        ContentInfo contentInfo,
+        ASN1Set     certificates,
+        ASN1Set     crls,
+        ASN1Set     signerInfos)
+    {
+        this.version = version;
+        this.digestAlgorithms = digestAlgorithms;
+        this.contentInfo = contentInfo;
+        this.certificates = certificates;
+        this.crls = crls;
+        this.signerInfos = signerInfos;
+        this.crlsBer = crls instanceof BERSet;
+        this.certsBer = certificates instanceof BERSet;
+        this.digsBer = digestAlgorithms instanceof BERSet;
+        this.sigsBer = signerInfos instanceof BERSet;
+    }
 
     private ASN1Integer calculateVersion(
         ASN1ObjectIdentifier contentOid,
@@ -227,6 +257,7 @@ public class SignedData
         digestAlgorithms = ((ASN1Set)e.nextElement());
         contentInfo = ContentInfo.getInstance(e.nextElement());
 
+        ASN1Set sigInfs = null;
         while (e.hasMoreElements())
         {
             ASN1Primitive o = (ASN1Primitive)e.nextElement();
@@ -256,9 +287,22 @@ public class SignedData
             }
             else
             {
-                signerInfos = (ASN1Set)o;
+                if (!(o instanceof ASN1Set))
+                {
+                    throw new IllegalArgumentException("SET expected, not encountered");
+                }
+                sigInfs = (ASN1Set)o;
             }
         }
+
+        if (sigInfs == null)
+        {
+            throw new IllegalArgumentException("signerInfos not set");
+        }
+
+        signerInfos = sigInfs;
+        digsBer = digestAlgorithms instanceof BERSet;
+        sigsBer = signerInfos instanceof BERSet;
     }
 
     public ASN1Integer getVersion()
@@ -328,6 +372,13 @@ public class SignedData
 
         v.add(signerInfos);
 
-        return new BERSequence(v);
+        if (!contentInfo.isDefiniteLength() || digsBer || sigsBer || crlsBer || certsBer)
+        {
+            return new BERSequence(v);
+        }
+        else
+        {
+            return new DLSequence(v);
+        }
     }
 }

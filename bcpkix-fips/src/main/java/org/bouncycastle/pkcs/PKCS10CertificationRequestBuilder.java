@@ -204,7 +204,7 @@ public class PKCS10CertificationRequestBuilder
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot produce certification request signature");
+            throw new IllegalStateException("cannot produce certification request signature", e);
         }
     }
 
@@ -252,7 +252,7 @@ public class PKCS10CertificationRequestBuilder
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot produce certification request signature");
+            throw new IllegalStateException("cannot produce certification request signature", e);
         }
 
         // create final request
@@ -268,7 +268,7 @@ public class PKCS10CertificationRequestBuilder
         }
         catch (IOException e)
         {
-            throw new IllegalStateException("cannot produce certification request signature");
+            throw new IllegalStateException("cannot produce certification request signature", e);
         }
     }
 }
