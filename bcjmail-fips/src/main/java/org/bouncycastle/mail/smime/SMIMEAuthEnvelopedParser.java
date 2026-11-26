@@ -57,7 +57,7 @@ public class SMIMEAuthEnvelopedParser
      */
     public SMIMEAuthEnvelopedParser(
         MimeMessage    message,
-        int            bufferSize) 
+        int            bufferSize)
         throws IOException, MessagingException, CMSException
     {
         super(SMIMEUtil.getInputStream(message, bufferSize));

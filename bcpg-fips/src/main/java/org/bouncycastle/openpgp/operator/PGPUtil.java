@@ -97,13 +97,13 @@ class PGPUtil
             byte[] iv = s2k != null? s2k.getIV() : null;
             while (generatedBytes < keyBytes.length)
             {
+                for (int i = 0; i != loopCount; i++)
+                {
+                    dOut.write(0);
+                }
+
                 if (s2k != null)
                 {
-                    for (int i = 0; i != loopCount; i++)
-                    {
-                        dOut.write(0);
-                    }
-
                     switch (s2k.getType())
                     {
                     case S2K.SIMPLE:
@@ -151,28 +151,15 @@ class PGPUtil
                 }
                 else
                 {
-                    for (int i = 0; i != loopCount; i++)
-                    {
-                        dOut.write((byte)0);
-                    }
-
                     dOut.write(pBytes);
                 }
 
                 dOut.close();
 
                 byte[] dig = digestCalculator.getDigest();
-
-                if (dig.length > (keyBytes.length - generatedBytes))
-                {
-                    System.arraycopy(dig, 0, keyBytes, generatedBytes, keyBytes.length - generatedBytes);
-                }
-                else
-                {
-                    System.arraycopy(dig, 0, keyBytes, generatedBytes, dig.length);
-                }
-
-                generatedBytes += dig.length;
+                int toCopy = Math.min(dig.length, keyBytes.length - generatedBytes);
+                System.arraycopy(dig, 0, keyBytes, generatedBytes, toCopy);
+                generatedBytes += toCopy;
 
                 loopCount++;
             }

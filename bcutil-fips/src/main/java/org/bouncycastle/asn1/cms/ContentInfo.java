@@ -1,7 +1,6 @@
 package org.bouncycastle.asn1.cms;
 
 import org.bouncycastle.asn1.ASN1Encodable;
-import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1Primitive;
@@ -34,9 +33,10 @@ public class ContentInfo
     extends ASN1Object
     implements CMSObjectIdentifiers
 {
-    private ASN1ObjectIdentifier contentType;
-    private ASN1Encodable        content;
-    private boolean isDefiniteLength;
+    private final ASN1ObjectIdentifier contentType;
+    private final ASN1Encodable        content;
+    private final boolean              isDefiniteLength;
+
     /**
      * Return an ContentInfo object from the given object.
      * <p>
@@ -50,8 +50,7 @@ public class ContentInfo
      * @param obj the object we want converted.
      * @exception IllegalArgumentException if the object cannot be converted.
      */
-    public static ContentInfo getInstance(
-        Object  obj)
+    public static ContentInfo getInstance(Object obj)
     {
         if (obj instanceof ContentInfo)
         {
@@ -65,26 +64,30 @@ public class ContentInfo
         return null;
     }
 
-    public static ContentInfo getInstance(
-        ASN1TaggedObject obj,
-        boolean explicit)
+    public static ContentInfo getInstance(ASN1TaggedObject taggedObject, boolean declaredExplicit)
     {
-        return getInstance(ASN1Sequence.getInstance(obj, explicit));
+        return new ContentInfo(ASN1Sequence.getInstance(taggedObject, declaredExplicit));
     }
 
-    private ContentInfo(
-        ASN1Sequence  seq)
+    public static ContentInfo getTagged(ASN1TaggedObject taggedObject, boolean declaredExplicit)
     {
-        if (seq.size() < 1 || seq.size() > 2)
+        return new ContentInfo(ASN1Sequence.getInstance(taggedObject, declaredExplicit));
+    }
+
+    private ContentInfo(ASN1Sequence seq)
+    {
+        int count = seq.size();
+        if (count < 1 || count > 2)
         {
-            throw new IllegalArgumentException("Bad sequence size: " + seq.size());
+            throw new IllegalArgumentException("Bad sequence size: " + count);
         }
 
-        contentType = (ASN1ObjectIdentifier)seq.getObjectAt(0);
+        this.contentType = ASN1ObjectIdentifier.getInstance(seq.getObjectAt(0));
 
-        if (seq.size() > 1)
+        ASN1Encodable content = null;
+        if (count > 1)
         {
-            ASN1TaggedObject tagged = (ASN1TaggedObject)seq.getObjectAt(1);
+            ASN1TaggedObject tagged = ASN1TaggedObject.getInstance(seq.getObjectAt(1));
             if (!tagged.isExplicit() || tagged.getTagNo() != 0)
             {
                 throw new IllegalArgumentException("Bad tag for 'content'");
@@ -92,10 +95,8 @@ public class ContentInfo
 
             content = tagged.getObject();
         }
-        else
-        {
-            content = null;
-        }
+        this.content = content;
+
         isDefiniteLength = !(seq instanceof BERSequence);
     }
 
@@ -150,22 +151,15 @@ public class ContentInfo
      */
     public ASN1Primitive toASN1Primitive()
     {
-        ASN1EncodableVector  v = new ASN1EncodableVector(2);
-
-        v.add(contentType);
-
-        if (content != null)
+        if (isDefiniteLength)
         {
-            if (isDefiniteLength)
-            {
-                v.add(new DLTaggedObject(true, 0, content));
-            }
-            else
-            {
-                v.add(new BERTaggedObject(0, content));
-            }
+            return content == null
+                ? new DLSequence(contentType)
+                : new DLSequence(new ASN1Encodable[] { contentType, new DLTaggedObject(true, 0, content) });
         }
 
-        return isDefiniteLength ? (ASN1Primitive)new DLSequence(v) : (ASN1Primitive)new BERSequence(v);
+        return content == null
+            ? new BERSequence(contentType)
+            : new BERSequence(new ASN1Encodable[] { contentType, new BERTaggedObject(true, 0, content) });
     }
 }

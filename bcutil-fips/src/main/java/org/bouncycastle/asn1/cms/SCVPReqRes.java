@@ -58,6 +58,12 @@ public class SCVPReqRes
     private SCVPReqRes(
         ASN1Sequence seq)
     {
+        int count = seq.size();
+        if (count < 1 || count > 2)
+        {
+            throw new IllegalArgumentException("Bad sequence size: " + count);
+        }
+
         if (seq.getObjectAt(0) instanceof ASN1TaggedObject)
         {
             this.request = ContentInfo.getInstance(ASN1TaggedObject.getInstance(seq.getObjectAt(0)), true);

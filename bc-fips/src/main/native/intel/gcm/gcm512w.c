@@ -9,6 +9,7 @@
 #include "../util/util.h"
 
 
+
 bool areEqualCT(const uint8_t *left, const uint8_t *right, size_t len) {
 
     assert(left != NULL);
@@ -127,10 +128,10 @@ gcm_err *process16Blocks_dec(gcm_ctx *ctx, uint8_t *in, uint8_t *out) {
             ctr12s, ctr34s, ctr56s, ctr78s,
             ctx->roundKeys, &ctx->X, aes_round_max);
 
-    _mm512_storeu_si512((__m256i *) &out[0 * 64], in1);
-    _mm512_storeu_si512((__m256i *) &out[1 * 64], in2);
-    _mm512_storeu_si512((__m256i *) &out[2 * 64], in3);
-    _mm512_storeu_si512((__m256i *) &out[3 * 64], in4);
+    _mm512_storeu_si512((__m512i *) &out[0 * 64], in1);
+    _mm512_storeu_si512((__m512i *) &out[1 * 64], in2);
+    _mm512_storeu_si512((__m512i *) &out[2 * 64], in3);
+    _mm512_storeu_si512((__m512i *) &out[3 * 64], in4);
 
 
     return NULL;
@@ -145,7 +146,6 @@ gcm_err *process16Blocks_dec(gcm_ctx *ctx, uint8_t *in, uint8_t *out) {
 gcm_err *process16Blocks_enc(gcm_ctx *ctx, uint8_t *in, uint8_t *out) {
 
 
-
     if (out == NULL) {
         //
         // Java api my supply a null output array if it expects no output, however
@@ -153,7 +153,6 @@ gcm_err *process16Blocks_enc(gcm_ctx *ctx, uint8_t *in, uint8_t *out) {
         //
         return make_gcm_error("out is null, output generated when no output was expected by caller", ILLEGAL_ARGUMENT);
     }
-
 
 
     if (ctx->blocksRemaining < 16) {
@@ -272,7 +271,7 @@ gcm_err *process_buffer_dec(gcm_ctx *ctx,
             //
 
             size_t toCopy = ctx->bufBlockIndex - SIXTEEN_BLOCKS;
-            memcpy(ctx->bufBlock, ctx->bufBlock + ctx->bufBlockIndex, toCopy);
+            memcpy(ctx->bufBlock, ctx->bufBlock + SIXTEEN_BLOCKS, toCopy);
             ctx->bufBlockIndex = toCopy;
         }
 
@@ -299,6 +298,7 @@ gcm_err *process_buffer_dec(gcm_ctx *ctx,
             ctx->totalBytes += toCopy;
             outputLen -= SIXTEEN_BLOCKS;
             in += toCopy;
+            inlen -= toCopy;
             out += SIXTEEN_BLOCKS;
         }
     }
@@ -678,7 +678,6 @@ gcm_err *gcm_doFinal(gcm_ctx *ctx, unsigned char *output, size_t outLen, size_t 
         }
 
 
-
         if (limit % 16) {
 
 
@@ -758,7 +757,7 @@ gcm_err *gcm_doFinal(gcm_ctx *ctx, unsigned char *output, size_t outLen, size_t 
         size_t c = ((ctx->totalBytes * 8) + 127) >> 7;
         __m128i H_c;
 
-        gcm_exponentiate(ctx->H,c,&H_c);
+        gcm_exponentiate(ctx->H, c, &H_c);
 
         gfmul(ctx->S_at, H_c, &ctx->S_at);
 
@@ -781,9 +780,7 @@ gcm_err *gcm_doFinal(gcm_ctx *ctx, unsigned char *output, size_t outLen, size_t 
 
     // Copy into mac block
     memcpy(ctx->macBlock, tmpTag, ctx->macBlockLen);
-    memzero(tmpTag,  BLOCK_SIZE);
-
-
+    memzero(tmpTag, BLOCK_SIZE);
 
 
     if (ctx->encryption) {
@@ -791,7 +788,6 @@ gcm_err *gcm_doFinal(gcm_ctx *ctx, unsigned char *output, size_t outLen, size_t 
         memcpy(outPtr, ctx->macBlock, ctx->macBlockLen);
         outPtr += ctx->macBlockLen;
     } else {
-
         if (!areEqualCT(ctx->macBlock, ctx->bufBlock + limit, ctx->macBlockLen)) {
             return make_gcm_error("mac check in GCM failed", ILLEGAL_CIPHER_TEXT);
         }

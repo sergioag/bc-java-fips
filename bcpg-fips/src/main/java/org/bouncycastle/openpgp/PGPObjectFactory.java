@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 import org.bouncycastle.bcpg.BCPGInputStream;
+import org.bouncycastle.bcpg.Packet;
 import org.bouncycastle.bcpg.PacketTags;
 import org.bouncycastle.bcpg.UnknownPacket;
 import org.bouncycastle.bcpg.UnsupportedPacketVersionException;
@@ -38,7 +39,7 @@ import org.bouncycastle.util.Iterable;
  * </ul>
  */
 public class PGPObjectFactory
-    implements Iterable
+    implements Iterable<Object>
 {
     private BCPGInputStream in;
     private KeyFingerPrintCalculator fingerPrintCalculator;
@@ -85,7 +86,8 @@ public class PGPObjectFactory
     {
         List l;
 
-        switch (in.nextPacketTag())
+        int tag = in.nextPacketTag();
+        switch (tag)
         {
         case -1:
             return null;
@@ -141,6 +143,8 @@ public class PGPObjectFactory
             return new PGPCompressedData(in);
         case PacketTags.LITERAL_DATA:
             return new PGPLiteralData(in);
+        case PacketTags.TRUST:
+            return new PGPTrust(in);
         case PacketTags.PUBLIC_KEY_ENC_SESSION:
         case PacketTags.SYMMETRIC_KEY_ENC_SESSION:
         case PacketTags.SYMMETRIC_KEY_ENC:
@@ -167,14 +171,26 @@ public class PGPObjectFactory
             return new PGPMarker(in);
         case PacketTags.PADDING:
             return new PGPPadding(in);
+        case PacketTags.MOD_DETECTION_CODE:
+        case PacketTags.USER_ID:
+        case PacketTags.USER_ATTRIBUTE:
+            return new UnknownPacket(tag, in);
         }
 
-        int tag = in.nextPacketTag();
-        UnknownPacket unknownPacket = (UnknownPacket)in.readPacket();
+        int nextTag = in.nextPacketTag();
+        Packet packet = in.readPacket();
+        if (!(packet instanceof UnknownPacket))
+        {
+            // A tag not handled by the switch above but decoded into a typed Packet by
+            // BCPGInputStream.readPacket() (e.g. SECRET_SUBKEY) would otherwise throw an
+            // unchecked ClassCastException here, escaping this method's throws IOException contract.
+            throw new IOException("unexpected packet in stream: " + packet);
+        }
+        UnknownPacket unknownPacket = (UnknownPacket)packet;
         if (throwForUnknownCriticalPackets && unknownPacket.isCritical())
         {
             // Leave the error message intact for backwards compatibility
-            throw new IOException("unknown object in stream: " + tag);
+            throw new IOException("unknown object in stream: " + nextTag);
         }
         return unknownPacket;
     }

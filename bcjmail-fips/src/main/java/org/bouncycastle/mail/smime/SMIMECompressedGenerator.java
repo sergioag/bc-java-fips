@@ -143,7 +143,7 @@ public class SMIMECompressedGenerator
             }
             catch (MessagingException e)
             {
-                throw new IOException(e.toString());
+                throw new IOException(e.toString(), e);
             }
         }
     }

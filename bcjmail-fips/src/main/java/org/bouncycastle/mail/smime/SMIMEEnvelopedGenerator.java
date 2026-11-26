@@ -27,9 +27,9 @@ import org.bouncycastle.operator.OutputEncryptor;
  * <pre>
  *      SMIMEEnvelopedGenerator  fact = new SMIMEEnvelopedGenerator();
  *
- *      fact.addRecipientInfoGenerator(new JceKeyTransRecipientInfoGenerator(recipientCert).setProvider("BC"));
+ *      fact.addRecipientInfoGenerator(new JceKeyTransRecipientInfoGenerator(recipientCert).setProvider("BCFIPS"));
  *
- *      MimeBodyPart mp = fact.generate(content, new JceCMSContentEncryptorBuilder(CMSAlgorithm.RC2_CBC, 40).setProvider("BC").build());
+ *      MimeBodyPart mp = fact.generate(content, new JceCMSContentEncryptorBuilder(CMSAlgorithm.RC2_CBC, 40).setProvider("BCFIPS").build());
  * </pre>
  *
  * <b>Note:</b> Most clients expect the MimeBodyPart to be in a MimeMultipart
@@ -62,7 +62,6 @@ public class SMIMEEnvelopedGenerator
     public static final String  SEED_WRAP       = CMSEnvelopedDataGenerator.SEED_WRAP;
     
     public static final String  ECDH_SHA1KDF    = CMSEnvelopedDataGenerator.ECDH_SHA1KDF;
-    
     static final String ENVELOPED_DATA_CONTENT_TYPE = "application/pkcs7-mime; name=\"smime.p7m\"; smime-type=enveloped-data";
 
     private EnvelopedGenerator fact;

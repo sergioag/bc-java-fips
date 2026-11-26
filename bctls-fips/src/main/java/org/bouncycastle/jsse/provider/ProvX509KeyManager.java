@@ -165,6 +165,19 @@ class ProvX509KeyManager
         addFilter(filters, "ML-DSA-65");
         addFilter(filters, "ML-DSA-87");
 
+        addFilter(filters, "SLH-DSA-SHA2-128S");
+        addFilter(filters, "SLH-DSA-SHA2-128F");
+        addFilter(filters, "SLH-DSA-SHA2-192S");
+        addFilter(filters, "SLH-DSA-SHA2-192F");
+        addFilter(filters, "SLH-DSA-SHA2-256S");
+        addFilter(filters, "SLH-DSA-SHA2-256F");
+        addFilter(filters, "SLH-DSA-SHAKE-128S");
+        addFilter(filters, "SLH-DSA-SHAKE-128F");
+        addFilter(filters, "SLH-DSA-SHAKE-192S");
+        addFilter(filters, "SLH-DSA-SHAKE-192F");
+        addFilter(filters, "SLH-DSA-SHAKE-256S");
+        addFilter(filters, "SLH-DSA-SHAKE-256F");
+
         addECFilter13(filters, NamedGroup.brainpoolP256r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP384r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP512r1tls13);
@@ -193,6 +206,19 @@ class ProvX509KeyManager
         addFilter(filters, "ML-DSA-44");
         addFilter(filters, "ML-DSA-65");
         addFilter(filters, "ML-DSA-87");
+
+        addFilter(filters, "SLH-DSA-SHA2-128S");
+        addFilter(filters, "SLH-DSA-SHA2-128F");
+        addFilter(filters, "SLH-DSA-SHA2-192S");
+        addFilter(filters, "SLH-DSA-SHA2-192F");
+        addFilter(filters, "SLH-DSA-SHA2-256S");
+        addFilter(filters, "SLH-DSA-SHA2-256F");
+        addFilter(filters, "SLH-DSA-SHAKE-128S");
+        addFilter(filters, "SLH-DSA-SHAKE-128F");
+        addFilter(filters, "SLH-DSA-SHAKE-192S");
+        addFilter(filters, "SLH-DSA-SHAKE-192F");
+        addFilter(filters, "SLH-DSA-SHAKE-256S");
+        addFilter(filters, "SLH-DSA-SHAKE-256F");
 
         addECFilter13(filters, NamedGroup.brainpoolP256r1tls13);
         addECFilter13(filters, NamedGroup.brainpoolP384r1tls13);
@@ -699,7 +725,7 @@ class ProvX509KeyManager
             return false;
         }
 
-        PublicKey publicKey = getPublicKey(eeCert);
+        PublicKey publicKey = KeyUtil.getPublicKey(eeCert);
         boolean[] keyUsage = eeCert.getKeyUsage();
         BCAlgorithmConstraints algorithmConstraints = TransportData.getAlgorithmConstraints(transportData, true);
 
@@ -763,7 +789,7 @@ class ProvX509KeyManager
         /*
          * Prefer RSA certificates with more specific KeyUsage over "multi-use" ones.
          */
-        if ("RSA".equalsIgnoreCase(JsseUtils.getPublicKeyAlgorithm(getPublicKey(certificate))))
+        if ("RSA".equalsIgnoreCase(JsseUtils.getPublicKeyAlgorithm(KeyUtil.getPublicKey(certificate))))
         {
             boolean[] keyUsage = certificate.getKeyUsage();
             if (ProvAlgorithmChecker.supportsKeyUsage(keyUsage, ProvAlgorithmChecker.KU_DIGITAL_SIGNATURE) &&
@@ -790,7 +816,7 @@ class ProvX509KeyManager
     {
         Map<String, PublicKeyFilter> filters = forServer ? FILTERS_SERVER : FILTERS_CLIENT;
 
-        PublicKey publicKey = getPublicKey(eeCert);
+        PublicKey publicKey = KeyUtil.getPublicKey(eeCert);
         boolean[] keyUsage = eeCert.getKeyUsage();
 
         for (int keyTypeIndex = 0; keyTypeIndex < keyTypeLimit; ++keyTypeIndex)
@@ -978,29 +1004,5 @@ class ProvX509KeyManager
             }
             return false;
         }
-    }
-
-    private static PublicKey getPublicKey(X509Certificate cert)
-    {
-        PublicKey pubKey = cert.getPublicKey();
-
-        // only happens for PQC certificates
-        if (pubKey == null)
-        {
-            try
-            {
-                TBSCertificate tbsCertificate = TBSCertificate.getInstance(cert.getTBSCertificate());
-
-                KeyFactory keyFact = KeyFactory.getInstance(tbsCertificate.getSubjectPublicKeyInfo().getAlgorithm().getAlgorithm().getId(), "BCPQC");
-
-                return keyFact.generatePublic(new X509EncodedKeySpec(tbsCertificate.getSubjectPublicKeyInfo().getEncoded()));
-            }
-            catch (Exception e)
-            {
-                throw new IllegalStateException("unable to process PQC key: " + e.getMessage(), e);
-            }
-        }
-
-        return pubKey;
     }
 }

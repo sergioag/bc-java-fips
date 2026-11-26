@@ -4,7 +4,6 @@ import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.ASN1String;
 import org.bouncycastle.asn1.DERUTF8String;
-import org.bouncycastle.asn1.DERUTF8String;
 
 /**
  * Hostname ::= UTF8String (SIZE(0..255))

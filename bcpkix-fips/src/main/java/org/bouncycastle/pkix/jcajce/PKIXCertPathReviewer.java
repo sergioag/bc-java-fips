@@ -40,7 +40,7 @@ import javax.security.auth.x500.X500Principal;
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1Encoding;
 import org.bouncycastle.asn1.ASN1Enumerated;
-import org.bouncycastle.asn1.ASN1String;
+import org.bouncycastle.asn1.DERIA5String;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
@@ -776,8 +776,6 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
         X509Certificate sign = null;
 
         AlgorithmIdentifier workingAlgId = null;
-        ASN1ObjectIdentifier workingPublicKeyAlgorithm = null;
-        ASN1Encodable workingPublicKeyParameters = null;
 
         if (trust != null)
         {
@@ -795,8 +793,6 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
             try
             {
                 workingAlgId = getAlgorithmIdentifier(workingPublicKey);
-                workingPublicKeyAlgorithm = workingAlgId.getAlgorithm();
-                workingPublicKeyParameters = workingAlgId.getParameters();
             }
             catch (CertPathValidatorException ex)
             {
@@ -1042,16 +1038,12 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
             {
                 workingPublicKey = getNextWorkingKey(certs, index);
                 workingAlgId = getAlgorithmIdentifier(workingPublicKey);
-                workingPublicKeyAlgorithm = workingAlgId.getAlgorithm();
-                workingPublicKeyParameters = workingAlgId.getParameters();
             }
             catch (CertPathValidatorException ex)
             {
                 ErrorBundle msg = createErrorBundle("CertPathReviewer.pubKeyError");
                 addError(msg,index);
                 workingAlgId = null;
-                workingPublicKeyAlgorithm = null;
-                workingPublicKeyParameters = null;
             }
 
         } // for
@@ -2363,7 +2355,7 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                     {
                         if (generalNames[j].getTagNo() == GeneralName.uniformResourceIdentifier)
                         {
-                            String url = ((ASN1String)generalNames[j].getName()).getString();
+                            String url = ((DERIA5String)generalNames[j].getName()).getString();
                             urls.add(url);
                         }
                     }
@@ -2387,7 +2379,7 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                     GeneralName name = ads[i].getAccessLocation();
                     if (name.getTagNo() == GeneralName.uniformResourceIdentifier)
                     {
-                        String url = ((ASN1String)name.getName()).getString();
+                        String url = ((DERIA5String)name.getName()).getString();
                         urls.add(url);
                     }
                 }
@@ -2458,10 +2450,10 @@ public class PKIXCertPathReviewer extends CertPathValidatorUtilities
                 }
                 else
                 {
-                    byte[] keyID = aki.getKeyIdentifier();
-                    if (keyID != null)
+                    ASN1OctetString keyIdentifier = new DEROctetString(aki.getKeyIdentifier());
+                    if (keyIdentifier != null)
                     {
-                        certSelectX509.setSubjectKeyIdentifier(new DEROctetString(keyID).getEncoded());
+                        certSelectX509.setSubjectKeyIdentifier(keyIdentifier.getEncoded(ASN1Encoding.DER));
                     }
                 }
             }

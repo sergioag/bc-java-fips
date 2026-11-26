@@ -1,16 +1,14 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.cms;
 
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Object;
 import org.bouncycastle.asn1.ASN1Primitive;
 import org.bouncycastle.asn1.ASN1Set;
+import org.bouncycastle.asn1.ASN1TaggedObject;
 import org.bouncycastle.asn1.DLSet;
 
 /**
- * <a href="http://tools.ietf.org/html/rfc5652">RFC 5652</a> defines
+ * <a href="https://tools.ietf.org/html/rfc5652">RFC 5652</a> defines
  * 5 "SET OF Attribute" entities with 5 different names.
  * This is common implementation for them all:
  * <pre>
@@ -27,18 +25,6 @@ import org.bouncycastle.asn1.DLSet;
 public class Attributes
     extends ASN1Object
 {
-    private ASN1Set attributes;
-
-    private Attributes(ASN1Set set)
-    {
-        attributes = set;
-    }
-
-    public Attributes(ASN1EncodableVector v)
-    {
-        attributes = new DLSet(v);
-    }
-
     /**
      * Return an Attribute set object from the given object.
      * <p>
@@ -66,6 +52,28 @@ public class Attributes
         return null;
     }
 
+    public static Attributes getInstance(ASN1TaggedObject taggedObject, boolean declaredExplicit)
+    {
+        return new Attributes(ASN1Set.getInstance(taggedObject, declaredExplicit));
+    }
+
+    public static Attributes getTagged(ASN1TaggedObject taggedObject, boolean declaredExplicit)
+    {
+        return new Attributes(ASN1Set.getInstance(taggedObject, declaredExplicit));
+    }
+
+    private ASN1Set attributes;
+
+    private Attributes(ASN1Set set)
+    {
+        attributes = set;
+    }
+
+    public Attributes(ASN1EncodableVector v)
+    {
+        attributes = new DLSet(v);
+    }
+
     public Attribute[] getAttributes()
     {
         Attribute[] rv = new Attribute[attributes.size()];
@@ -78,7 +86,7 @@ public class Attributes
         return rv;
     }
 
-    /** 
+    /**
      * Produce an object suitable for an ASN1OutputStream.
      */
     public ASN1Primitive toASN1Primitive()

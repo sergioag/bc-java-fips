@@ -61,7 +61,7 @@ public class multipart_signed
             }
             catch (MessagingException ex)
             {
-                throw new IOException(ex.getMessage());
+                throw new IOException(ex.getMessage(), ex);
             }
         }
         else

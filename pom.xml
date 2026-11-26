@@ -11,6 +11,7 @@
         <module>bcmail-fips</module>
         <module>bcpg-fips</module>
         <module>bcpkix-fips</module>
+        <module>bcpqc-fips</module>
         <module>bctls-fips</module>
         <module>bcutil-fips</module>
         <module>plugins</module>
@@ -125,6 +126,24 @@
                                 <jdkToolchain>
                                     <!-- JDK 15.x -->
                                     <version>[15,16)</version>
+                                </jdkToolchain>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>compile-java-17</id>
+                            <phase>compile</phase>
+                            <goals>
+                                <goal>compile</goal>
+                            </goals>
+                            <configuration>
+                                <release>17</release>
+                                <compileSourceRoots>
+                                    <compileSourceRoot>${project.basedir}/src/main/java17</compileSourceRoot>
+                                </compileSourceRoots>
+                                <multiReleaseOutput>true</multiReleaseOutput>
+                                <jdkToolchain>
+                                    <!-- JDK 17.x -->
+                                    <version>[17,18)</version>
                                 </jdkToolchain>
                             </configuration>
                         </execution>

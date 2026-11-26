@@ -1,6 +1,7 @@
 module org.bouncycastle.fips.pg
 {
     requires org.bouncycastle.fips.core;
+    requires java.logging;
 
     exports org.bouncycastle.bcpg;
     exports org.bouncycastle.gpg;

@@ -1,6 +1,3 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.cmp;
 
 import org.bouncycastle.asn1.ASN1Choice;
@@ -12,6 +9,37 @@ import org.bouncycastle.asn1.DERTaggedObject;
 import org.bouncycastle.asn1.crmf.CertReqMessages;
 import org.bouncycastle.asn1.pkcs.CertificationRequest;
 
+/**
+ * PKIBody ::= CHOICE {       -- message-specific body elements
+ *          ir       [0]  CertReqMessages,        --Initialization Request
+ *          ip       [1]  CertRepMessage,         --Initialization Response
+ *          cr       [2]  CertReqMessages,        --Certification Request
+ *          cp       [3]  CertRepMessage,         --Certification Response
+ *          p10cr    [4]  CertificationRequest,   --imported from [PKCS10]
+ *          popdecc  [5]  POPODecKeyChallContent, --pop Challenge
+ *          popdecr  [6]  POPODecKeyRespContent,  --pop Response
+ *          kur      [7]  CertReqMessages,        --Key Update Request
+ *          kup      [8]  CertRepMessage,         --Key Update Response
+ *          krr      [9]  CertReqMessages,        --Key Recovery Request
+ *          krp      [10] KeyRecRepContent,       --Key Recovery Response
+ *          rr       [11] RevReqContent,          --Revocation Request
+ *          rp       [12] RevRepContent,          --Revocation Response
+ *          ccr      [13] CertReqMessages,        --Cross-Cert. Request
+ *          ccp      [14] CertRepMessage,         --Cross-Cert. Response
+ *          ckuann   [15] CAKeyUpdAnnContent,     --CA Key Update Ann.
+ *          cann     [16] CertAnnContent,         --Certificate Ann.
+ *          rann     [17] RevAnnContent,          --Revocation Ann.
+ *          crlann   [18] CRLAnnContent,          --CRL Announcement
+ *          pkiconf  [19] PKIConfirmContent,      --Confirmation
+ *          nested   [20] NestedMessageContent,   --Nested Message
+ *          genm     [21] GenMsgContent,          --General Message
+ *          genp     [22] GenRepContent,          --General Response
+ *          error    [23] ErrorMsgContent,        --Error Message
+ *          certConf [24] CertConfirmContent,     --Certificate confirm
+ *          pollReq  [25] PollReqContent,         --Polling request
+ *          pollRep  [26] PollRepContent          --Polling response
+ *      }
+ */
 public class PKIBody
     extends ASN1Object
     implements ASN1Choice
@@ -44,8 +72,39 @@ public class PKIBody
     public static final int TYPE_POLL_REQ = 25;
     public static final int TYPE_POLL_REP = 26;
 
-    private int tagNo;
-    private ASN1Encodable body;
+    private final int tagNo;
+    private final ASN1Encodable body;
+
+    private PKIBody(ASN1TaggedObject tagged)
+    {
+        tagNo = tagged.getTagNo();
+        try
+        {
+            body = getBodyForType(tagNo, tagged.getObject());
+        }
+        catch (ClassCastException e)
+        {
+            throw Exceptions.illegalArgumentException("malformed body found: " + e.getMessage(), e);
+        }
+        catch (IllegalArgumentException e)
+        {
+            throw Exceptions.illegalArgumentException("malformed body found: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Creates a new PKIBody.
+     *
+     * @param type    one of the TYPE_* constants
+     * @param content message content
+     */
+    public PKIBody(
+        int type,
+        ASN1Encodable content)
+    {
+        tagNo = type;
+        body = getBodyForType(type, content);
+    }
 
     public static PKIBody getInstance(Object o)
     {
@@ -60,25 +119,6 @@ public class PKIBody
         }
 
         throw new IllegalArgumentException("Invalid object: " + o.getClass().getName());
-    }
-
-    private PKIBody(ASN1TaggedObject tagged)
-    {
-        tagNo = tagged.getTagNo();
-        body = getBodyForType(tagNo, tagged.getObject());
-    }
-
-    /**
-     * Creates a new PKIBody.
-     * @param type one of the TYPE_* constants
-     * @param content message content
-     */
-    public PKIBody(
-        int type,
-        ASN1Encodable content)
-    {
-        tagNo = type;
-        body = getBodyForType(type, content);
     }
 
     private static ASN1Encodable getBodyForType(
@@ -199,6 +239,7 @@ public class PKIBody
      *        pollRep  [26] PollRepContent          --Polling response
      * }
      * </pre>
+     *
      * @return a basic ASN.1 object representation.
      */
     public ASN1Primitive toASN1Primitive()

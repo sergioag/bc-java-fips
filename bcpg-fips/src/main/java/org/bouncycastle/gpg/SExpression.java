@@ -16,7 +16,6 @@ import org.bouncycastle.openpgp.PGPExtendedKeyAttribute;
 import org.bouncycastle.openpgp.PGPRuntimeOperationException;
 import org.bouncycastle.util.Strings;
 import org.bouncycastle.util.encoders.Hex;
-import org.bouncycastle.util.io.Streams;
 
 public class SExpression
 {
@@ -110,8 +109,14 @@ public class SExpression
                     try
                     {
                         int len = Integer.parseInt(Strings.fromByteArray(accumulator.toByteArray()));
-                        byte[] b = new byte[len];
-                        Streams.readFully(src, b);
+                        if (len < 0)
+                        {
+                            throw new IOException("invalid negative length in S-Expression");
+                        }
+                        // Read the declared length incrementally rather than pre-allocating
+                        // new byte[len]: a hostile length (up to Integer.MAX_VALUE) would otherwise
+                        // drive a large allocation from a few input bytes. See github #2338.
+                        byte[] b = readLenBytesFully(src, len);
                         if (expr.parseCanonical)
                         {
                             int size = expr.values.size();
@@ -177,7 +182,14 @@ public class SExpression
                         throw new IOException("invalid input stream at '#'");
                     }
                     consumeUntilSkipWhiteSpace(src, accumulator, '#');
-                    expr.addValue(Hex.decode(accumulator.toByteArray()));
+                    try
+                    {
+                        expr.addValue(Hex.decode(accumulator.toByteArray()));
+                    }
+                    catch (RuntimeException e)
+                    {
+                        throw new IOException("invalid hex data in S-Expression");
+                    }
                 }
                 else if (c == '"')
                 {
@@ -229,6 +241,40 @@ public class SExpression
 //            accumulator.write(c);
 //        }
 //    }
+
+    /**
+     * Read exactly len bytes from src without pre-allocating a byte[len] buffer up front.
+     * The buffer is grown (doubling towards len) as bytes actually arrive, so a hostile
+     * declared length backed by only a few actual input bytes cannot drive a huge allocation.
+     * (org.bouncycastle.util.io.Streams in the FIPS core jar does not provide this method,
+     * so it is reproduced locally here.)
+     */
+    private static byte[] readLenBytesFully(InputStream src, int len)
+        throws IOException
+    {
+        final int bufferSize = 4096;
+        byte[] bytes = new byte[Math.min(len, bufferSize)];
+        int count = 0;
+        while (count < len)
+        {
+            if (count == bytes.length)
+            {
+                int expandedLength = (int)Math.min((long)len, 8L * bytes.length);
+                byte[] expanded = new byte[expandedLength];
+                System.arraycopy(bytes, 0, expanded, 0, count);
+                bytes = expanded;
+            }
+
+            int numRead = src.read(bytes, count, bytes.length - count);
+            if (numRead < 0)
+            {
+                throw new java.io.EOFException("premature end of stream");
+            }
+            count += numRead;
+        }
+
+        return bytes;
+    }
 
     private static void consumeUntilSkipWhiteSpace(InputStream src, ByteArrayOutputStream accumulator, char item)
         throws IOException

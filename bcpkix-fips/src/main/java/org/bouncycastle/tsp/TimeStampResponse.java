@@ -119,20 +119,18 @@ public class TimeStampResponse
 
     public String getStatusString()
     {
-        if (resp.getStatus().getStatusString() != null)
-        {
-            StringBuilder statusStringBuf = new StringBuilder();
-            PKIFreeText text = resp.getStatus().getStatusString();
-            for (int i = 0; i != text.size(); i++)
-            {
-                statusStringBuf.append(text.getStringAt(i).getString());
-            }
-            return statusStringBuf.toString();
-        }
-        else
+        if (resp.getStatus().getStatusString() == null)
         {
             return null;
         }
+
+        StringBuilder statusStringBuf = new StringBuilder();
+        PKIFreeText text = resp.getStatus().getStatusString();
+        for (int i = 0; i != text.size(); i++)
+        {
+            statusStringBuf.append(text.getStringAt(i).getString());
+        }
+        return statusStringBuf.toString();
     }
 
     public PKIFailureInfo getFailInfo()

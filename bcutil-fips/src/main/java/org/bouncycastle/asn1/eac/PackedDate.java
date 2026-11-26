@@ -1,6 +1,3 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.eac;
 
 import java.text.ParseException;
@@ -108,7 +105,7 @@ public class PackedDate
         return Arrays.areEqual(time, other.time);
     }
 
-    public String toString() 
+    public String toString()
     {
         char[]  dateC = new char[time.length];
 

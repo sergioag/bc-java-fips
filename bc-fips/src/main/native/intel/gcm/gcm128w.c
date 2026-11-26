@@ -433,7 +433,7 @@ gcm_err *process_buffer_dec(gcm_ctx *ctx,
             //
 
             size_t toCopy = ctx->bufBlockIndex - FOUR_BLOCKS;
-            memcpy(ctx->bufBlock, ctx->bufBlock + ctx->bufBlockIndex, toCopy);
+            memcpy(ctx->bufBlock, ctx->bufBlock + FOUR_BLOCKS, toCopy);
             ctx->bufBlockIndex = toCopy;
         }
 
@@ -460,6 +460,7 @@ gcm_err *process_buffer_dec(gcm_ctx *ctx,
             ctx->totalBytes += toCopy;
             outputLen -= FOUR_BLOCKS;
             in += toCopy;
+            inlen -= toCopy;
             out += FOUR_BLOCKS;
         }
     }

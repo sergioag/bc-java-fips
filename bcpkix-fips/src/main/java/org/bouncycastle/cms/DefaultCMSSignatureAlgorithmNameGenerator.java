@@ -10,8 +10,8 @@ import org.bouncycastle.asn1.cryptopro.CryptoProObjectIdentifiers;
 import org.bouncycastle.asn1.eac.EACObjectIdentifiers;
 import org.bouncycastle.asn1.edec.EdECObjectIdentifiers;
 import org.bouncycastle.asn1.gm.GMObjectIdentifiers;
+import org.bouncycastle.asn1.iana.IANAObjectIdentifiers;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
-
 import org.bouncycastle.asn1.oiw.OIWObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.rosstandart.RosstandartObjectIdentifiers;
@@ -138,7 +138,14 @@ public class DefaultCMSSignatureAlgorithmNameGenerator
 //        addEntries(GMObjectIdentifiers.sm2sign_with_sha384, "SHA384", "SM2");
 //        addEntries(GMObjectIdentifiers.sm2sign_with_sha512, "SHA512", "SM2");
         addEntries(GMObjectIdentifiers.sm2sign_with_sm3, "SM3", "SM2");
-        
+
+        addEntries(BCObjectIdentifiers.sphincs256_with_SHA512, "SHA512", "SPHINCS256");
+        addEntries(BCObjectIdentifiers.sphincs256_with_SHA3_512, "SHA3-512", "SPHINCS256");
+
+//        addEntries(BCObjectIdentifiers.picnic_with_shake256, "SHAKE256", "Picnic");
+//        addEntries(BCObjectIdentifiers.picnic_with_sha512, "SHA512", "Picnic");
+//        addEntries(BCObjectIdentifiers.picnic_with_sha3_512, "SHA3-512", "Picnic");
+
         addEncryptionAlg(X9ObjectIdentifiers.id_dsa, "DSA");
         addEncryptionAlg(PKCSObjectIdentifiers.rsaEncryption, "RSA");
         addEncryptionAlg(TeleTrusTObjectIdentifiers.teleTrusTRSAsignatureAlgorithm, "RSA");
@@ -184,7 +191,26 @@ public class DefaultCMSSignatureAlgorithmNameGenerator
         addSimpleAlg(EdECObjectIdentifiers.id_Ed25519, "Ed25519");
         addSimpleAlg(EdECObjectIdentifiers.id_Ed448, "Ed448");
         addSimpleAlg(PKCSObjectIdentifiers.id_alg_hss_lms_hashsig, "LMS");
-        
+
+        addSimpleAlg(MiscObjectIdentifiers.id_alg_composite, "COMPOSITE");
+//        addSimpleAlg(BCObjectIdentifiers.falcon_512, "Falcon-512");
+//        addSimpleAlg(BCObjectIdentifiers.falcon_1024, "Falcon-1024");
+//        addSimpleAlg(BCObjectIdentifiers.dilithium2, "Dilithium2");
+//        addSimpleAlg(BCObjectIdentifiers.dilithium3, "Dilithium3");
+//        addSimpleAlg(BCObjectIdentifiers.dilithium5, "Dilithium5");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_128s, "SPHINCS+-SHA2-128s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_128f, "SPHINCS+-SHA2-128f");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_192s, "SPHINCS+-SHA2-192s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_192f, "SPHINCS+-SHA2-192f");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_256s, "SPHINCS+-SHA2-256s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_sha2_256f, "SPHINCS+-SHA2-256f");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_128s, "SPHINCS+-SHAKE-128s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_128f, "SPHINCS+-SHAKE-128f");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_192s, "SPHINCS+-SHAKE-192s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_192f, "SPHINCS+-SHAKE-192f");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_256s, "SPHINCS+-SHAKE-256s");
+//        addSimpleAlg(BCObjectIdentifiers.sphincsPlus_shake_256f, "SPHINCS+-SHAKE-256f");
+
         addSimpleAlg(NISTObjectIdentifiers.id_ml_dsa_44, "ML-DSA-44");
         addSimpleAlg(NISTObjectIdentifiers.id_ml_dsa_65, "ML-DSA-65");
         addSimpleAlg(NISTObjectIdentifiers.id_ml_dsa_87, "ML-DSA-87");
@@ -220,6 +246,27 @@ public class DefaultCMSSignatureAlgorithmNameGenerator
         addSimpleAlg(NISTObjectIdentifiers.id_hash_slh_dsa_shake_192f_with_shake256, "SLH-DSA-SHAKE-192F-WITH-SHAKE256");
         addSimpleAlg(NISTObjectIdentifiers.id_hash_slh_dsa_shake_256s_with_shake256, "SLH-DSA-SHAKE-256S-WITH-SHAKE256");
         addSimpleAlg(NISTObjectIdentifiers.id_hash_slh_dsa_shake_256f_with_shake256, "SLH-DSA-SHAKE-256F-WITH-SHAKE256");
+
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA44_RSA2048_PSS_SHA256, "MLDSA44-RSA2048-PSS-SHA256");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA44_RSA2048_PKCS15_SHA256, "MLDSA44-RSA2048-PKCS15-SHA256");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA44_Ed25519_SHA512, "MLDSA44-Ed25519-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA44_ECDSA_P256_SHA256, "MLDSA44-ECDSA-P256-SHA256");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_RSA3072_PSS_SHA512, "MLDSA65-RSA3072-PSS-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_RSA3072_PKCS15_SHA512, "MLDSA65-RSA3072-PKCS15-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_RSA4096_PSS_SHA512, "MLDSA65-RSA4096-PSS-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_RSA4096_PKCS15_SHA512, "MLDSA65-RSA4096-PKCS15-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_ECDSA_P256_SHA512, "MLDSA65-ECDSA-P256-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_ECDSA_P384_SHA512, "MLDSA65-ECDSA-P384-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_ECDSA_brainpoolP256r1_SHA512, "MLDSA65-ECDSA-brainpoolP256r1-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA65_Ed25519_SHA512, "MLDSA65-Ed25519-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_ECDSA_P384_SHA512, "MLDSA87-ECDSA-P384-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_ECDSA_brainpoolP384r1_SHA512, "MLDSA87-ECDSA-brainpoolP384r1-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_Ed448_SHAKE256, "MLDSA87-Ed448-SHAKE256");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_RSA3072_PSS_SHA512, "MLDSA87-RSA3072-PSS-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_RSA4096_PSS_SHA512, "MLDSA87-RSA4096-PSS-SHA512");
+//        addSimpleAlg(IANAObjectIdentifiers.id_MLDSA87_ECDSA_P521_SHA512, "MLDSA87-ECDSA-P521-SHA512");
+        
+//        addSimpleAlg(BCObjectIdentifiers.picnic_signature, "Picnic");
     }
 
     /**
@@ -290,6 +337,11 @@ public class DefaultCMSSignatureAlgorithmNameGenerator
         {
             return simpleAlgName;
         }
+
+//        if (encryptionAlgOID.on(BCObjectIdentifiers.sphincsPlus))
+//        {
+//            return "SPHINCSPlus";
+//        }
 
         String digestName = getDigestAlgName(encryptionAlgOID);
 

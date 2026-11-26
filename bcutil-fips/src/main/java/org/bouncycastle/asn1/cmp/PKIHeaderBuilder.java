@@ -1,6 +1,3 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.cmp;
 
 import org.bouncycastle.asn1.ASN1Encodable;
@@ -14,12 +11,13 @@ import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.DERTaggedObject;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.GeneralName;
+import org.bouncycastle.util.Arrays;
 
 public class PKIHeaderBuilder
 {
-    private ASN1Integer pvno;
-    private GeneralName sender;
-    private GeneralName recipient;
+    private final ASN1Integer pvno;
+    private final GeneralName sender;
+    private final GeneralName recipient;
     private ASN1GeneralizedTime messageTime;
     private AlgorithmIdentifier protectionAlg;
     private ASN1OctetString senderKID;       // KeyIdentifier
@@ -27,8 +25,8 @@ public class PKIHeaderBuilder
     private ASN1OctetString transactionID;
     private ASN1OctetString senderNonce;
     private ASN1OctetString recipNonce;
-    private PKIFreeText     freeText;
-    private ASN1Sequence    generalInfo;
+    private PKIFreeText freeText;
+    private ASN1Sequence generalInfo;
 
     public PKIHeaderBuilder(
         int pvno,
@@ -48,6 +46,23 @@ public class PKIHeaderBuilder
         this.recipient = recipient;
     }
 
+    private static ASN1Sequence makeGeneralInfoSeq(
+        InfoTypeAndValue generalInfo)
+    {
+        return new DERSequence(generalInfo);
+    }
+
+    private static ASN1Sequence makeGeneralInfoSeq(
+        InfoTypeAndValue[] generalInfos)
+    {
+        ASN1Sequence genInfoSeq = null;
+        if (generalInfos != null)
+        {
+            genInfoSeq = new DERSequence(generalInfos);
+        }
+        return genInfoSeq;
+    }
+
     public PKIHeaderBuilder setMessageTime(ASN1GeneralizedTime time)
     {
         messageTime = time;
@@ -64,7 +79,7 @@ public class PKIHeaderBuilder
 
     public PKIHeaderBuilder setSenderKID(byte[] kid)
     {
-        return setSenderKID(kid == null ? null : new DEROctetString(kid));
+        return setSenderKID(kid == null ? null : createClonedOctetString(kid));
     }
 
     public PKIHeaderBuilder setSenderKID(ASN1OctetString kid)
@@ -76,10 +91,10 @@ public class PKIHeaderBuilder
 
     public PKIHeaderBuilder setRecipKID(byte[] kid)
     {
-        return setRecipKID(kid == null ? null : new DEROctetString(kid));
+        return setRecipKID(kid == null ? null : createClonedOctetString(kid));
     }
 
-    public PKIHeaderBuilder setRecipKID(DEROctetString kid)
+    public PKIHeaderBuilder setRecipKID(ASN1OctetString kid)
     {
         recipKID = kid;
 
@@ -88,7 +103,7 @@ public class PKIHeaderBuilder
 
     public PKIHeaderBuilder setTransactionID(byte[] tid)
     {
-        return setTransactionID(tid == null ? null : new DEROctetString(tid));
+        return setTransactionID(tid == null ? null : createClonedOctetString(tid));
     }
 
     public PKIHeaderBuilder setTransactionID(ASN1OctetString tid)
@@ -100,7 +115,7 @@ public class PKIHeaderBuilder
 
     public PKIHeaderBuilder setSenderNonce(byte[] nonce)
     {
-        return setSenderNonce(nonce == null ? null : new DEROctetString(nonce));
+        return setSenderNonce(nonce == null ? null : createClonedOctetString(nonce));
     }
 
     public PKIHeaderBuilder setSenderNonce(ASN1OctetString nonce)
@@ -112,7 +127,7 @@ public class PKIHeaderBuilder
 
     public PKIHeaderBuilder setRecipNonce(byte[] nonce)
     {
-        return setRecipNonce(nonce == null ? null : new DEROctetString(nonce));
+        return setRecipNonce(nonce == null ? null : createClonedOctetString(nonce));
     }
 
     public PKIHeaderBuilder setRecipNonce(ASN1OctetString nonce)
@@ -144,28 +159,6 @@ public class PKIHeaderBuilder
         generalInfo = seqOfInfoTypeAndValue;
 
         return this;
-    }
-
-    private static ASN1Sequence makeGeneralInfoSeq(
-        InfoTypeAndValue generalInfo)
-    {
-        return new DERSequence(generalInfo);
-    }
-
-    private static ASN1Sequence makeGeneralInfoSeq(
-        InfoTypeAndValue[] generalInfos)
-    {
-        ASN1Sequence genInfoSeq = null;
-        if (generalInfos != null)
-        {
-            ASN1EncodableVector v = new ASN1EncodableVector();
-            for (int i = 0; i < generalInfos.length; i++)
-            {
-                v.add(generalInfos[i]);
-            }
-            genInfoSeq = new DERSequence(v);
-        }
-        return genInfoSeq;
     }
 
     /**
@@ -204,11 +197,12 @@ public class PKIHeaderBuilder
      *            -- (this field not primarily intended for human consumption)
      * }
      * </pre>
+     *
      * @return a basic ASN.1 object representation.
      */
     public PKIHeader build()
     {
-        ASN1EncodableVector v = new ASN1EncodableVector();
+        ASN1EncodableVector v = new ASN1EncodableVector(12);
 
         v.add(pvno);
         v.add(sender);
@@ -232,7 +226,7 @@ public class PKIHeaderBuilder
         recipNonce = null;
         freeText = null;
         generalInfo = null;
-        
+
         return PKIHeader.getInstance(new DERSequence(v));
     }
 
@@ -242,5 +236,10 @@ public class PKIHeaderBuilder
         {
             v.add(new DERTaggedObject(true, tagNo, obj));
         }
+    }
+
+    private DEROctetString createClonedOctetString(byte[] value)
+    {
+        return new DEROctetString(Arrays.clone(value));
     }
 }

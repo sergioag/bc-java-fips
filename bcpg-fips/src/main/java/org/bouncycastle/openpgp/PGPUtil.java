@@ -15,6 +15,7 @@ import java.util.Map;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.cryptlib.CryptlibObjectIdentifiers;
 import org.bouncycastle.asn1.edec.EdECObjectIdentifiers;
 import org.bouncycastle.asn1.gnu.GNUObjectIdentifiers;
 import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
@@ -39,7 +40,7 @@ import org.bouncycastle.util.encoders.DecoderException;
 public class PGPUtil
     implements HashAlgorithmTags
 {
-    private static String defProvider = "BC";
+    private static String defProvider = "BCFIPS";
 
     private static Map<String, Integer> nameToHashId = new HashMap<String, Integer>()
     {
@@ -524,7 +525,7 @@ public class PGPUtil
             //
             // nothing but new lines, little else, assume regular armoring
             //
-            if (count < 4)
+            if (index < 4)
             {
                 return new ArmoredInputStream(in);
             }
@@ -552,7 +553,7 @@ public class PGPUtil
             }
             catch (DecoderException e)
             {
-                throw new IOException(e.getMessage());
+                throw new IOException(e.getMessage(), e);
             }
         }
     }

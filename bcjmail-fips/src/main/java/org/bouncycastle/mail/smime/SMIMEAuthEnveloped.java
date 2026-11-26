@@ -26,7 +26,7 @@ public class SMIMEAuthEnveloped
     }
 
     public SMIMEAuthEnveloped(
-        MimeMessage    message) 
+        MimeMessage    message)
         throws MessagingException, CMSException
     {
         super(SMIMEUtil.getInputStream(message));

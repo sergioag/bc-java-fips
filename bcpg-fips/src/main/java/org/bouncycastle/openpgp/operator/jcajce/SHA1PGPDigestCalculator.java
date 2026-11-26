@@ -21,7 +21,7 @@ class SHA1PGPDigestCalculator
         }
         catch (NoSuchAlgorithmException e)
         {
-            throw new IllegalStateException("cannot find SHA-1: " + e.getMessage());
+            throw Exceptions.illegalStateException("cannot find SHA-1", e);
         }
     }
 

@@ -1,6 +1,3 @@
-/***************************************************************/
-/******    DO NOT EDIT THIS CLASS bc-java SOURCE FILE     ******/
-/***************************************************************/
 package org.bouncycastle.asn1.cms;
 
 import org.bouncycastle.asn1.ASN1EncodableVector;
@@ -13,9 +10,10 @@ import org.bouncycastle.asn1.ASN1TaggedObject;
 import org.bouncycastle.asn1.BERSequence;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
+import org.bouncycastle.util.Arrays;
 
-/** 
- * <a href="http://tools.ietf.org/html/rfc5652#section-7">RFC 5652</a> DigestedData object.
+/**
+ * <a href="https://tools.ietf.org/html/rfc5652#section-7">RFC 5652</a> DigestedData object.
  * <pre>
  * DigestedData ::= SEQUENCE {
  *       version CMSVersion,
@@ -40,7 +38,7 @@ public class DigestedData
         this.version = new ASN1Integer(0);
         this.digestAlgorithm = digestAlgorithm;
         this.encapContentInfo = encapContentInfo;
-        this.digest = new DEROctetString(digest);
+        this.digest = new DEROctetString(Arrays.clone(digest));
     }
 
     private DigestedData(
@@ -67,7 +65,7 @@ public class DigestedData
     {
         return getInstance(ASN1Sequence.getInstance(ato, isExplicit));
     }
-    
+
     /**
      * Return a DigestedData object from the given object.
      * <p>
@@ -88,12 +86,12 @@ public class DigestedData
         {
             return (DigestedData)obj;
         }
-        
+
         if (obj != null)
         {
             return new DigestedData(ASN1Sequence.getInstance(obj));
         }
-        
+
         return null;
     }
 
@@ -114,7 +112,7 @@ public class DigestedData
 
     public ASN1Primitive toASN1Primitive()
     {
-        ASN1EncodableVector v = new ASN1EncodableVector();
+        ASN1EncodableVector v = new ASN1EncodableVector(4);
 
         v.add(version);
         v.add(digestAlgorithm);
@@ -126,6 +124,6 @@ public class DigestedData
 
     public byte[] getDigest()
     {
-        return digest.getOctets();
+        return Arrays.clone(digest.getOctets());
     }
 }

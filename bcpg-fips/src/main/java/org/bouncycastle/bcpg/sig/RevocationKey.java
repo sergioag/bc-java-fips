@@ -3,6 +3,7 @@ package org.bouncycastle.bcpg.sig;
 import org.bouncycastle.bcpg.KeyIdentifier;
 import org.bouncycastle.bcpg.SignatureSubpacket;
 import org.bouncycastle.bcpg.SignatureSubpacketTags;
+import org.bouncycastle.util.Arrays;
 
 /**
  * Represents revocation key OpenPGP signature sub packet.
@@ -22,7 +23,7 @@ public class RevocationKey
     // 20 octets of fingerprint
     public RevocationKey(boolean isCritical, boolean isLongLength, byte[] data)
     {
-        super(SignatureSubpacketTags.REVOCATION_KEY, isCritical, isLongLength, data);
+        super(SignatureSubpacketTags.REVOCATION_KEY, isCritical, isLongLength, verifyData(data));
     }
 
     public RevocationKey(boolean isCritical, byte signatureClass, int keyAlgorithm, byte[] fingerprint)
@@ -40,6 +41,18 @@ public class RevocationKey
         return data;
     }
 
+    // RFC 9580 5.2.3.23: the Revocation Key body is 1 octet of class, 1 octet of public-key
+    // algorithm, then the fingerprint; the two fixed leading octets must be present (the
+    // fingerprint length is key-version dependent and is not constrained here).
+    private static byte[] verifyData(byte[] data)
+    {
+        if (data.length < 2)
+        {
+            throw new IllegalArgumentException("Truncated revocation key subpacket");
+        }
+        return data;
+    }
+
     public byte getSignatureClass()
     {
         return data[0];
@@ -52,9 +65,7 @@ public class RevocationKey
 
     public byte[] getFingerprint()
     {
-        byte[] fingerprint = new byte[data.length - 2];
-        System.arraycopy(data, 2, fingerprint, 0, fingerprint.length);
-        return fingerprint;
+        return Arrays.copyOfRange(data, 2, data.length);
     }
 
     public KeyIdentifier getKeyIdentifier()

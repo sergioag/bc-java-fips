@@ -12,28 +12,23 @@ import java.security.SignatureException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.bouncycastle.asn1.ASN1EncodableVector;
 import org.bouncycastle.asn1.ASN1Encoding;
 import org.bouncycastle.asn1.ASN1Integer;
-import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1Sequence;
 import org.bouncycastle.asn1.DERBitString;
 import org.bouncycastle.asn1.DERNull;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
-import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.pkcs.RSASSAPSSparams;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.crypto.general.LMS;
 import org.bouncycastle.jcajce.CompositePrivateKey;
 import org.bouncycastle.jcajce.io.OutputStreamFactory;
 import org.bouncycastle.jcajce.util.DefaultJcaJceHelper;
@@ -46,6 +41,8 @@ import org.bouncycastle.operator.DigestAlgorithmIdentifierFinder;
 import org.bouncycastle.operator.ExtendedContentSigner;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.RuntimeOperatorException;
+import org.bouncycastle.operator.SignatureAlgorithmIdentifierFinder;
+//import org.bouncycastle.pqc.crypto.lms.LMSigParameters;
 import org.bouncycastle.util.Pack;
 import org.bouncycastle.util.Strings;
 import org.bouncycastle.util.io.TeeOutputStream;
@@ -60,6 +57,7 @@ public class JcaContentSignerBuilder
 
     static
     {
+        isAlgIdFromPrivate.add("COMPOSITE");
         isAlgIdFromPrivate.add("DILITHIUM");
         isAlgIdFromPrivate.add("SPHINCS+");
         isAlgIdFromPrivate.add("SPHINCSPlus");
@@ -68,35 +66,6 @@ public class JcaContentSignerBuilder
         isAlgIdFromPrivate.add("HASH-ML-DSA");
         isAlgIdFromPrivate.add("HASH-SLH-DSA");
     }
-
-    private static Map<Object, ASN1ObjectIdentifier> lmsSigOids = new HashMap<Object, ASN1ObjectIdentifier>()
-    {
-        {
-            put(0x05, NISTObjectIdentifiers.id_sha256);
-            put(0x06, NISTObjectIdentifiers.id_sha256);
-            put(0x07, NISTObjectIdentifiers.id_sha256);
-            put(0x08, NISTObjectIdentifiers.id_sha256);
-            put(0x09, NISTObjectIdentifiers.id_sha256);
-
-            put(0x0a, NISTObjectIdentifiers.id_sha256);
-            put(0x0b, NISTObjectIdentifiers.id_sha256);
-            put(0x0c, NISTObjectIdentifiers.id_sha256);
-            put(0x0d, NISTObjectIdentifiers.id_sha256);
-            put(0x0e, NISTObjectIdentifiers.id_sha256);
-
-            put(0x0f, NISTObjectIdentifiers.id_shake256_len);
-            put(0x10, NISTObjectIdentifiers.id_shake256_len);
-            put(0x11, NISTObjectIdentifiers.id_shake256_len);
-            put(0x12, NISTObjectIdentifiers.id_shake256_len);
-            put(0x13, NISTObjectIdentifiers.id_shake256_len);
-
-            put(0x14, NISTObjectIdentifiers.id_shake256_len);
-            put(0x15, NISTObjectIdentifiers.id_shake256_len);
-            put(0x16, NISTObjectIdentifiers.id_shake256_len);
-            put(0x17, NISTObjectIdentifiers.id_shake256_len);
-            put(0x18, NISTObjectIdentifiers.id_shake256_len);
-        }
-    };
 
     private final String signatureAlgorithm;
     private final AlgorithmIdentifier signatureDigestAlgorithm;
@@ -126,14 +95,15 @@ public class JcaContentSignerBuilder
         byte[] encoded = publicKey.getEncoded();
         SubjectPublicKeyInfo subInfo = SubjectPublicKeyInfo.getInstance(encoded);
 
-        if (subInfo.getAlgorithm().getAlgorithm().equals(PKCSObjectIdentifiers.id_alg_hss_lms_hashsig))
-        {
-            byte[] keyData = subInfo.getPublicKeyData().getOctets();
-
-            int type = Pack.bigEndianToInt(keyData, 4);
-
-            return new AlgorithmIdentifier(lmsSigOids.get(type));
-        }
+//        if (subInfo.getAlgorithm().getAlgorithm().equals(PKCSObjectIdentifiers.id_alg_hss_lms_hashsig))
+//        {
+//            byte[] keyData = subInfo.getPublicKeyData().getOctets();
+//
+//            int type = Pack.bigEndianToInt(keyData, 4);
+//            LMSigParameters sigParams = LMSigParameters.getParametersForType(type);
+//
+//            return new AlgorithmIdentifier(sigParams.getDigestOID());
+//        }
 
         return null;
     }
